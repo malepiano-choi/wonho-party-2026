@@ -1,63 +1,45 @@
-<!doctype html>
-<html lang="ko">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111a35">
-  <meta name="description" content="원호초 송년회 진행자 모바일 제어 화면 시연">
-  <title>진행자 관리 | 원호초 송년회 게임존</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
-</head>
-<body data-role="admin">
-  <div class="page-shell">
-    <header class="topbar">
-      <a class="brand" href="index.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>2026 교직원 송년회</small></span></a>
-      <span class="mode-label">진행자 모바일</span>
-    </header>
-
-    <main class="content-wide">
-      <div class="demo-strip"><span class="demo-dot"></span><strong>관리자 시연 화면</strong> · 아직 관리자 비밀번호 인증이 없습니다. 실제 행사 전 Supabase 서버 인증을 반드시 연결해야 합니다.</div>
-      <div class="dashboard-title"><div><div class="eyebrow">CONTROL CENTER</div><h1>행사 진행 관리 <span>🎙️</span></h1><p>게임 순서를 자유롭게 바꾸고, 일부 게임만 진행하거나 종료할 수 있습니다.</p></div><span class="mini-badge" id="admin-phase">대기</span></div>
-
-      <div class="stats-grid">
-        <div class="stat-card"><small>현재 선택한 게임</small><strong id="admin-game-stat">가위바위보</strong></div>
-        <div class="stat-card"><small>행사 진행 상태</small><strong id="admin-state-stat">대기</strong></div>
-        <div class="stat-card"><small>행사 회차</small><strong id="admin-event-stat">1</strong></div>
-      </div>
-
-      <section class="panel admin-section">
-        <div class="section-head-row"><div><h2>01 · 게임 선택</h2><p>목록의 게임을 누르면 선택된 게임이 변경됩니다.</p></div></div>
-        <div id="admin-games" class="game-grid"></div>
-      </section>
-
-      <section class="panel admin-section">
-        <div class="section-head-row"><div><h2>02 · 게임 진행</h2><p>선택한 게임의 화면을 모든 시연 탭에 반영합니다.</p></div></div>
-        <div class="admin-current">
-          <div id="admin-current-icon" class="game-emoji">✊</div>
-          <div><small>선택된 게임</small><strong id="admin-current-title">가위바위보</strong><p id="admin-current-desc">사회자 대결 · 탈락형</p></div>
-        </div>
-        <div id="host-move-area" class="host-move-area">
-          <label for="host-move">가위바위보 사회자의 선택 (결과 공개 전에는 참가자에게 보이지 않음)</label>
-          <select id="host-move"><option value="rock">✊ 바위</option><option value="scissors">✌️ 가위</option><option value="paper">✋ 보</option></select>
-        </div>
-        <div class="admin-actions">
-          <button type="button" id="start-game" class="btn btn-primary">▶ 게임 시작</button>
-          <button type="button" id="show-results" class="btn btn-outline">결과 공개 / 마감</button>
-          <button type="button" id="reset-game" class="btn btn-outline">↻ 현재 게임 다시 시작</button>
-          <button type="button" id="end-event" class="btn btn-danger">행사 종료</button>
-          <button type="button" id="new-event" class="btn btn-ghost">＋ 새 행사 만들기 (시연)</button>
-        </div>
-        <p class="field-help">리셋은 새 회차를 만드는 방식으로 설계합니다. 현재 파일은 브라우저 시연 데이터만 변경합니다.</p>
-      </section>
-
-      <section class="panel admin-section">
-        <div class="section-head-row"><div><h2>03 · 화면 열기</h2><p>동일한 브라우저에서 탭을 열어 화면 전환을 시험해 보세요.</p></div></div>
-        <div class="quick-links"><a class="btn btn-outline" href="index.html" target="_blank" rel="noopener">📱 참가자 화면</a><a class="btn btn-outline" href="screen.html" target="_blank" rel="noopener">🖥️ 행사장 화면</a></div>
-        <p id="admin-feedback" class="feedback" role="status" aria-live="polite">아직 서버에 연결되지 않은 시연용 관리자 화면입니다.</p>
-      </section>
-    </main>
-    <footer class="footer">원호초 송년회 게임존 · 관리자 시연 페이지<br>이 페이지는 공개되어 있습니다. 실제 행사 전 서버 측 인증 및 접근 제어가 필요합니다.</footer>
-  </div>
-</body>
-</html>
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111a35">
+<title>사회자 관리 | 원호초 송년회 게임존</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+<script src="app.js" defer></script></head>
+<body data-role="admin"><div class="page-shell">
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>2026 교직원 송년회</small></span></a><span class="mode-label">사회자 모바일</span></header>
+<main class="content-wide">
+<h1 class="page-title">🎙️ 행사 진행 관리</h1>
+<p class="help">관리자 계정으로 로그인해 새 행사를 만들고 진행합니다. 게임 순서 변경·생략·종료가 가능합니다.</p>
+<div id="system-notice" class="status-banner" role="status">Supabase 연결을 확인하고 있습니다.</div>
+<section id="admin-login-panel" class="panel login-card" hidden>
+<h2>관리자 로그인</h2><p class="help">5단계에서 만든 관리자 이메일과 비밀번호를 사용하세요.</p>
+<form id="admin-login-form" class="page-form">
+<div class="form-field"><label for="admin-email">이메일</label><input id="admin-email" type="email" autocomplete="username" required></div>
+<div class="form-field"><label for="admin-password">비밀번호</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
+<button type="submit" class="btn btn-primary btn-full">안전하게 로그인</button></form><p id="login-message" class="form-error" role="alert"></p>
+</section>
+<div id="admin-dashboard" hidden>
+<section class="panel admin-section"><div class="section-head-row"><div><h2>01 · 행사 선택 또는 새 행사 생성</h2><p>새 행사에는 별도의 입장 코드가 만들어집니다.</p></div></div>
+<div class="inline-grid">
+<div class="form-field"><label for="event-selector">관리할 행사</label><select id="event-selector"><option value="">행사를 선택하세요</option></select></div>
+<div class="form-field"><label for="new-event-title">새 행사 이름</label><input id="new-event-title" maxlength="70" value="원호초 교직원 송년회"></div>
+</div>
+<div class="action-row"><button type="button" id="create-event" class="btn btn-primary">＋ 새 행사 만들기</button><button id="admin-logout" type="button" class="btn btn-outline">로그아웃</button></div>
+<p id="event-action-message" class="feedback" role="status"></p>
+<div id="event-information" class="info-box" hidden>
+<div class="data-row"><span>참가자 입장 코드</span><strong class="secret-code" id="event-join-code">—</strong></div>
+<div class="data-row"><span>참가 인원</span><strong id="event-headcount">0명</strong></div>
+<p class="help">입장 URL은 QR코드 제작에 사용할 수 있습니다. 링크를 아는 사람은 입장을 시도할 수 있으므로 행사 당일에만 공유하세요.</p>
+<div class="form-field"><label for="participant-url">참가자 접속 주소</label><input id="participant-url" class="mono" readonly></div>
+<div class="action-row"><button id="copy-participant-url" type="button" class="btn btn-outline">참가 링크 복사</button><a id="open-screen" class="btn btn-outline" href="screen.html" target="_blank" rel="noopener">PC 중계 화면 열기</a></div>
+</div></section>
+<div id="game-admin-section" hidden>
+<section class="panel admin-section"><div class="section-head-row"><div><h2>02 · 게임 선택</h2><p>원하는 게임을 선택하고 시작하세요. 6단계에서는 실시간 상태 동기화부터 확인합니다.</p></div></div><div id="admin-games" class="game-grid"></div></section>
+<section class="panel admin-section"><div class="section-head-row"><div><h2>03 · 게임 진행</h2><p>상태를 변경하면 참가자 스마트폰과 PC 화면에 반영됩니다.</p></div></div>
+<div class="stats-row"><div class="stat-card"><small>현재 게임</small><strong id="current-game-label">—</strong></div><div class="stat-card"><small>행사 상태</small><strong id="current-event-status">—</strong></div><div class="stat-card"><small>게임 상태</small><strong id="current-game-phase">—</strong></div></div>
+<div class="action-row" style="margin-top:16px"><button id="start-game" type="button" class="btn btn-primary">▶ 시작</button><button id="show-results" type="button" class="btn btn-outline">■ 종료·결과</button><button id="reset-game" type="button" class="btn btn-outline">↻ 게임 초기화</button><button id="end-event" type="button" class="btn btn-danger">행사 전체 종료</button></div>
+<p id="game-action-message" class="feedback" role="status"></p>
+<div class="block-message" style="margin-top:15px">6단계는 연결 검증용입니다. 아직 실제 가위바위보 입력·탈락 판정·점수 수집은 제공하지 않습니다. 각 게임의 플레이 기능은 다음 단계에서 순차 구현합니다.</div>
+</section></div>
+</div></main><footer class="footer">WONHO PLAY · 독립 제작 게임존 · 관리자 인증은 Supabase에서 검증합니다.</footer></div></body></html>
