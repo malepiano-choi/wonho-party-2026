@@ -5,7 +5,7 @@ const W=window.WONHO,{ $,setText,show,node,storage,failText,notice }=W;
 const GAMES=[
   {key:'rps',name:'가위바위보',icon:'✊',desc:'연습 → 본게임 → 최종 3명'},
   {key:'stopwatch',name:'시간을 잡아라',icon:'⏱️',desc:'10초 맞히기 · 연습 + 본게임 상위 3명'},
-  {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'다음 단계 개발'},
+  {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'OX·4지선다 · 연습 + 본게임 100점/정답'},
   {key:'tug',name:'줄다리기',icon:'💪',desc:'다음 단계 개발'},
   {key:'bingo',name:'빙고',icon:'🎯',desc:'다음 단계 개발'},
   {key:'raffle',name:'경품 추첨',icon:'🎁',desc:'다음 단계 개발'}
@@ -33,7 +33,7 @@ async function login(e){
     $('admin-password').value='';setText('login-message','');await openDashboard();
   }catch(err){setText('login-message',failText(err));}finally{busy=false;}
 }
-async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
+async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;quiz=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
 async function openDashboard(){
   show('admin-login-panel',false);show('admin-dashboard',true);
   notice('사회자 로그인 완료. 행사를 만들거나 선택해 주세요.','success');
@@ -57,7 +57,7 @@ async function createEvent(){
   }catch(err){setText('event-action-message','행사 생성 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function selectEvent(id){
-  dispose();event=null;chosen=null;rps=null;sw=null;lastRosterKey='';
+  dispose();event=null;chosen=null;rps=null;sw=null;quiz=null;quizPack=null;lastRosterKey='';
   if(!id){show('event-information',false);show('game-admin-section',false);return;}
   const {data,error}=await client.from('party_events').select('id,title,join_code,status,current_game,game_phase,updated_at').eq('id',id).single();
   if(error){setText('event-action-message','행사 조회 오류: '+failText(error));return;}
@@ -69,11 +69,11 @@ async function selectEvent(id){
   $('participant-url').value=participantUrl.href;
   const screenUrl=new URL('screen.html',document.baseURI);screenUrl.searchParams.set('code',data.join_code);
   $('open-screen').href=screenUrl.href;
-  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw()]);
+  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw(),refreshQuiz(),refreshQuizPack()]);
   const activeId=id;
   eventChannel=client.channel('admin-event-8-'+id).on('postgres_changes',
     {event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+id},()=>{
-      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw()]));
+      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw(),refreshQuiz()]));
     }).subscribe();
   participantsChannel=client.channel('admin-arrivals-8-'+id).on('postgres_changes',
     {event:'INSERT',schema:'public',table:'party_participants',filter:'event_id=eq.'+id},()=>{
@@ -83,7 +83,7 @@ async function selectEvent(id){
     if(event?.id!==activeId)return;
     await Promise.all([refreshEvent(),refreshRoster()]);
   },2500);
-  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();},120);
+  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();renderQuizClock();},120);
 }
 async function refreshEvent(){
   if(!event)return;
@@ -229,6 +229,94 @@ async function swPractice(){
 async function swReveal(){await runSw('party_stopwatch_reveal','측정 결과를 공개했습니다.');}
 async function swMain(){await runSw('party_stopwatch_begin_main','본게임이 시작되었습니다. 목표 10.00초!');}
 
+// 10단계 퀴즈: 정답과 아직 출제하지 않은 문제는 서버에서만 조회합니다.
+let quiz=null,quizFetchAt=0,quizPack=null,quizFetching=false;
+async function refreshQuizPack(){
+ if(!event)return;
+ try{quizPack=await rpc('party_quiz_pack_info',{p_event_id:event.id});
+   setText('quiz-pack-info',quizPack?.ready?`저장된 문제 세트: 연습 1문항 + 본게임 ${quizPack.main_count}문항`:'아직 문제가 없습니다. 배포 ZIP 안의 sample-quiz-bank.json을 열어 붙여넣고 저장하세요.');
+   renderQuiz();
+ }catch(err){setText('quiz-pack-info','문제 세트 조회 오류: '+failText(err));}
+}
+async function saveQuizBank(){
+ if(!event||busy)return;
+ const raw=$('quiz-bank-json').value.trim();
+ try{
+  if(!raw)throw Error('문제 JSON을 붙여넣으세요. ZIP의 예시 문제 파일을 활용할 수 있습니다.');
+  const pack=JSON.parse(raw);
+  if(!Array.isArray(pack))throw Error('문제 세트는 JSON 배열이어야 합니다.');
+  busy=true;render();
+  const saved=await rpc('party_quiz_save_pack',{p_event_id:event.id,p_questions:pack});
+  await refreshQuizPack();
+  $('quiz-bank-json').value='';
+  message(`퀴즈 세트 저장 완료: 연습 ${saved.practice}문항, 본게임 ${saved.main}문항. 이전 기록은 보존됩니다.`);
+ }catch(err){message('문제 저장 오류: '+failText(err));}
+ finally{busy=false;render();}
+}
+async function refreshQuiz(){
+ if(!event||event.current_game!=='quiz'||!['collecting','results'].includes(event.game_phase)){
+  quiz=null;renderQuiz();return;
+ }
+ if(quizFetching)return;quizFetching=true;const id=event.id;
+ try{const data=await rpc('party_quiz_admin_state',{p_event_id:id});
+  if(event?.id===id&&event.current_game==='quiz'){
+   quiz=data;quizFetchAt=performance.now();renderQuiz();
+  }
+ }catch(err){message('AI 퀴즈 상태 조회 오류: '+failText(err));}
+ finally{quizFetching=false;}
+}
+function quizLeft(){return quiz?Math.max(0,Number(quiz.seconds_remaining||0)-(performance.now()-quizFetchAt)/1000):0;}
+function renderQuizClock(){
+ if(!quiz)return;
+ const remaining=quizLeft();
+ setText('quiz-admin-timer',quiz.status==='collecting'?Math.ceil(remaining)+'초':'정답 공개 완료');
+ const ready=quiz.status==='collecting'&&(quiz.can_reveal||remaining<=0);
+ show('quiz-reveal',ready);$('quiz-reveal').disabled=busy||!ready;
+}
+function renderQuiz(){
+ const active=chosen==='quiz';show('quiz-admin-panel',active);if(!active)return;
+ const state=event?.current_game==='quiz'&&['collecting','results'].includes(event.game_phase)?quiz:null;
+ show('quiz-state-panel',!!state);
+ $('quiz-practice').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting'||!quizPack?.ready;
+ $('quiz-save-bank').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting';
+ $('quiz-next').disabled=busy||!state||state.status!=='revealed'||state.finished;
+ $('quiz-next').textContent=state?.mode==='practice'?'▶ 본게임 1번 문제':`▶ 다음 문제 (${(state?.seq_no||0)+1}번)`;
+ if(!state)return;
+ setText('quiz-admin-round',state.mode==='practice'?'연습 1문항':`본게임 ${state.seq_no} / ${state.main_count}`);
+ setText('quiz-admin-submitted',`${state.answered} / ${state.total}명`);
+ setText('quiz-admin-question',state.question);
+ const choices=$('quiz-admin-options');choices.replaceChildren();
+ (state.options||[]).forEach((x,i)=>choices.append(node('div','quiz-display-option',`${i+1}. ${x}`)));
+ const pending=$('quiz-admin-pending');pending.replaceChildren();
+ if(state.status==='collecting'){
+   (state.pending_names||[]).forEach(n=>pending.append(node('span','nickname-chip',n)));
+   if(!state.pending_names?.length)pending.append(node('span','roster-empty','모두 답변했습니다.'));
+ }
+ show('quiz-admin-pending-label',state.status==='collecting');show('quiz-admin-pending',state.status==='collecting');
+ show('quiz-admin-results',state.status==='revealed');
+ if(state.status==='revealed'){
+   setText('quiz-admin-answer',`정답: ${state.correct_index+1}번 · ${state.options[state.correct_index]}`);
+   setText('quiz-admin-explain',state.explanation||'해설이 등록되지 않았습니다.');
+   const rank=$('quiz-admin-leaders');rank.replaceChildren();
+   (state.leaders||[]).forEach(x=>rank.append(node('div','sw-rank-line',`${x.rank}위 · ${x.nickname} · ${x.points}점`)));
+   if(state.finished)message('🏆 본게임 전체 문항을 마쳤습니다. 최종 순위가 확정되었습니다.');
+ }
+ renderQuizClock();
+}
+async function runQuiz(name,success){
+ if(!event||busy)return;busy=true;render();
+ try{await rpc(name,{p_event_id:event.id});await refreshEvent();await refreshQuiz();message(success);}
+ catch(err){message('AI 퀴즈 진행 오류: '+failText(err));}
+ finally{busy=false;render();}
+}
+async function quizPractice(){
+ if(event?.status==='ended'||event?.game_phase==='collecting')return;
+ if(event?.current_game==='quiz'&&!confirm('새로운 퀴즈 연습을 시작할까요? 기존 결과는 보관됩니다.'))return;
+ await runQuiz('party_quiz_begin_practice','🧠 연습 문제가 공개됐습니다. 20초 안에 응답합니다.');
+}
+async function quizReveal(){await runQuiz('party_quiz_reveal','정답과 해설을 공개했습니다.');}
+async function quizNext(){await runQuiz('party_quiz_next','다음 문제가 공개됐습니다.');}
+
 function render(){
   if(!event)return;
   const cards=$('admin-games');cards.replaceChildren();
@@ -242,20 +330,21 @@ function render(){
   setText('current-game-label',findGame(chosen)?.name||'미선택');
   setText('current-event-status',EVENT[event.status]||event.status);
   setText('current-game-phase',PHASE[event.game_phase]||event.game_phase);
-  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch');
+  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch'&&chosen!=='quiz');
   $('start-game').disabled=event.status==='ended'||!chosen||busy||event.game_phase==='collecting';
   $('show-results').disabled=event.status==='ended'||event.game_phase!=='collecting'||busy;
   $('reset-game').disabled=event.status==='ended'||busy;
   $('end-event').disabled=event.status==='ended'||busy;
   renderRps();
   renderSw();
+  renderQuiz();
 }
 function choose(key){
   if(!event||event.status==='ended'||busy)return;
   if(event.game_phase==='collecting'){
     message('진행 중인 게임을 결과 공개·초기화한 다음 선택해 주세요.');return;
   }
-  chosen=key;render();
+  chosen=key;render();if(key==='quiz')void refreshQuizPack();
   message(findGame(key).name+' 선택 완료. 시작 전에는 참가자와 PC에 공개되지 않습니다.');
 }
 async function patch(data,msg){
@@ -283,8 +372,9 @@ async function startGame(){
   if(!event||!chosen||busy||event.status==='ended')return;
   if(chosen==='rps'){await rpsPractice();return;}
   if(chosen==='stopwatch'){await swPractice();return;}
+  if(chosen==='quiz'){await quizPractice();return;}
   if(event.game_phase==='collecting')return;
-  // 나머지 게임은 8단계에서 실제 플레이를 구현하지 않았습니다.
+  // 아직 실제 플레이를 구현하지 않은 게임을 선택한 경우 안내합니다.
   message(`${findGame(chosen).name}은 아직 준비 중입니다. 이 게임의 연습/본게임은 다음 개발 단계에서 구현합니다.`);
 }
 async function resetGame(){
@@ -299,7 +389,7 @@ async function resetGame(){
       if(data?.length){const res=await client.from('party_game_runs').update({phase:'closed'}).eq('id',data[0].id);if(res.error)throw res.error;}
     }
     await patch({current_game:null,game_phase:'waiting'},'게임 초기화 완료. 대기실이 다시 표시됩니다.');
-    chosen=null;rps=null;sw=null;
+    chosen=null;rps=null;sw=null;quiz=null;
   }catch(err){message('초기화 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function endEvent(){
@@ -308,7 +398,7 @@ async function endEvent(){
   busy=true;render();
   try{
     await patch({status:'ended',current_game:null,game_phase:'closed',display_message:'함께해 주셔서 감사합니다!'},'행사가 종료되었습니다.');
-    rps=null;sw=null;
+    rps=null;sw=null;quiz=null;
   }catch(err){message('행사 종료 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function initialize(){
@@ -316,7 +406,8 @@ async function initialize(){
   // 사회자 화면에서는 참가자의 선택 완료를 주기적으로 확인합니다.
   // 이벤트 선택 처리의 순서와 관계없이 별도로 갱신합니다.
   setInterval(()=>{if(event?.current_game==='rps'&&['collecting','results'].includes(event.game_phase))void refreshRps();
-    if(event?.current_game==='stopwatch'&&['collecting','results'].includes(event.game_phase))void refreshSw();},1200);
+    if(event?.current_game==='stopwatch'&&['collecting','results'].includes(event.game_phase))void refreshSw();
+    if(event?.current_game==='quiz'&&['collecting','results'].includes(event.game_phase))void refreshQuiz();},1200);
   $('admin-login-form').addEventListener('submit',login);
   $('admin-logout').addEventListener('click',logout);
   $('create-event').addEventListener('click',createEvent);
@@ -335,6 +426,10 @@ async function initialize(){
   $('sw-practice').addEventListener('click',swPractice);
   $('sw-reveal').addEventListener('click',swReveal);
   $('sw-main').addEventListener('click',swMain);
+  $('quiz-save-bank').addEventListener('click',saveQuizBank);
+  $('quiz-practice').addEventListener('click',quizPractice);
+  $('quiz-reveal').addEventListener('click',quizReveal);
+  $('quiz-next').addEventListener('click',quizNext);
   try{
     const {data,error}=await client.auth.getSession();if(error)throw error;
     if(data.session&&await isAdmin())await openDashboard();

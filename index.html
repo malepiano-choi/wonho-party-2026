@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=9" defer></script>
-  <script src="participant.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
+  <script src="participant.js?v=10" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -74,6 +74,23 @@
 <p id="sw-player-result-info" class="rps-player-outcome"></p>
 </div>
 </div>
+<div id="guest-quiz" class="rps-player quiz-player" hidden>
+ <p id="quiz-player-round" class="rps-kicker">연습 문제</p>
+ <div id="quiz-player-collecting">
+   <div class="countdown-number quiz-clock" id="quiz-player-timer">20초</div>
+   <div class="rps-progress-track"><div id="quiz-player-progress" class="rps-progress-fill" style="width:100%"></div></div>
+   <h3 id="quiz-player-question" class="quiz-question">문제를 불러오는 중…</h3>
+   <div id="quiz-player-options" class="quiz-choice-list" aria-label="퀴즈 정답 선택"></div>
+   <p id="quiz-player-message" class="rps-player-message" role="status"></p>
+ </div>
+ <div id="quiz-player-results" hidden>
+   <h3 id="quiz-player-answer" class="quiz-question">정답</h3>
+   <p id="quiz-player-explain" class="help"></p>
+   <p id="quiz-player-outcome" class="rps-player-outcome"></p>
+   <p id="quiz-player-points" class="rps-player-outcome"></p>
+ </div>
+</div>
+
       </div>
       <div id="guest-ended" class="guest-active" hidden>
         <div class="active-spark">🎊</div>

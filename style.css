@@ -99,3 +99,26 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 .sw-rank-line,.screen-sw-rank{border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.075);padding:11px 13px;line-height:1.5;font-weight:700}
 .screen-sw-emblem{font-size:clamp(25px,5vw,56px);font-weight:900;color:var(--yellow);margin:22px auto;text-align:center}
 .screen-sw-rank{font-size:clamp(17px,2.5vw,26px);padding:15px 22px}
+
+/* === 10단계 AI 퀴즈 · 독립 제작 === */
+.quiz-pack-box{padding:16px;border:1px solid rgba(130,228,202,.25);border-radius:14px;background:rgba(130,228,202,.05);margin:15px 0}
+.quiz-pack-box label{font-weight:800;font-size:13px;display:block;margin:9px 0}
+#quiz-bank-json{width:100%;min-height:150px;background:#0d1630;color:#e7eeff;border:1px solid rgba(200,217,255,.3);border-radius:12px;padding:13px;font:12px/1.55 ui-monospace,Consolas,monospace;resize:vertical}
+.quiz-question{font-size:clamp(20px,5.5vw,30px);font-weight:850;line-height:1.45;margin:18px 0 22px;color:#fff;word-break:keep-all}
+.quiz-clock{font-size:clamp(45px,12vw,67px)}
+.quiz-choice-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}
+.quiz-choice-btn{min-height:108px;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid rgba(255,255,255,.21);border-radius:16px;background:linear-gradient(135deg,#273758,#182643);color:#fff;font-size:clamp(15px,4.4vw,19px);font-weight:800;padding:12px 10px;overflow-wrap:anywhere;word-break:keep-all}
+.quiz-choice-btn:not(:disabled):active{background:#3b5d77;transform:scale(.98)}
+.quiz-choice-btn:disabled{opacity:.53;cursor:default}.quiz-choice-btn.is-chosen{border-color:var(--yellow)!important;background:#604b30!important;color:#fff;opacity:1}
+.quiz-options-display{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.quiz-display-option{background:#213052;border:1px solid rgba(255,255,255,.17);border-radius:12px;padding:12px 15px;line-height:1.5;word-break:keep-all;font-size:14px;font-weight:700}
+.screen-quiz-question{font-size:clamp(25px,3.2vw,48px);line-height:1.42;font-weight:900;margin:22px auto;max-width:1100px}
+.screen-quiz-options .quiz-display-option{font-size:clamp(17px,2vw,26px);padding:19px 24px}
+.quiz-vote-results{display:grid;gap:12px;max-width:900px;margin:15px auto 28px}
+.quiz-vote-line{display:grid;grid-template-columns:minmax(90px,1fr) 3fr 60px;gap:10px;align-items:center;text-align:left;font-size:clamp(13px,1.6vw,19px)}
+.quiz-vote-track{height:18px;border-radius:99px;background:#10203b;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.quiz-vote-fill{height:100%;background:linear-gradient(90deg,#8eaae0,#82e4ca);border-radius:99px;min-width:0}
+.quiz-vote-line.correct .quiz-vote-fill{background:linear-gradient(90deg,#ffb76c,#ffc872)}
+.quiz-vote-line.correct .quiz-vote-label{color:#ffdfad;font-weight:900}
+#screen-quiz-leaders .screen-sw-rank{font-size:clamp(16px,2vw,24px)}
+@media(max-width:550px){.quiz-choice-list{grid-template-columns:1fr}.quiz-choice-btn{min-height:77px}.quiz-options-display{grid-template-columns:1fr}.quiz-pack-box{padding:10px}}

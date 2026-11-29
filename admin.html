@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>사회자 관리 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=9" defer></script><script src="admin.js?v=9" defer></script></head>
+<script src="app.js?v=10" defer></script><script src="admin.js?v=10" defer></script></head>
 <body data-role="admin"><div class="page-shell">
 <header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label">사회자 모바일</span></header>
 <main class="content-wide">
@@ -75,8 +75,35 @@
 </div>
 </section>
 
+<section id="quiz-admin-panel" class="rps-panel quiz-admin-panel" hidden>
+ <h3>🧠 AI 퀴즈 · OX & 4지선다</h3>
+ <p class="help">AI로 미리 만든 문제를 검토한 뒤 JSON으로 저장합니다. **실시간 AI API는 사용하지 않습니다.** 정답은 결과 공개 시점까지 참가자에게 전달되지 않습니다.</p>
+ <div class="quiz-pack-box">
+  <p id="quiz-pack-info" class="help">이 행사에 저장된 문제 세트를 확인하는 중입니다.</p>
+  <label for="quiz-bank-json">문제 세트(JSON: 연습 1문항 + 본게임 3~20문항)</label>
+  <textarea id="quiz-bank-json" rows="6" spellcheck="false" placeholder='문제 파일(sample-quiz-bank.json)의 전체 내용을 여기에 붙여넣으세요.'></textarea>
+  <div class="action-row"><button id="quiz-save-bank" type="button" class="btn btn-outline">💾 문제 세트 저장</button></div>
+  <p class="help">문제 세트를 다시 저장해도 기존 게임 기록은 유지됩니다. 새로 시작하는 게임부터 최신 문제 세트가 사용됩니다.</p>
+ </div>
+ <div class="action-row">
+  <button id="quiz-practice" type="button" class="btn btn-outline">🎮 연습 문제 시작</button>
+  <button id="quiz-reveal" type="button" class="btn btn-primary" disabled hidden>✨ 정답 공개</button>
+  <button id="quiz-next" type="button" class="btn btn-primary" disabled>▶ 본게임 시작 / 다음 문제</button>
+ </div>
+ <div id="quiz-state-panel" class="rps-state-panel" hidden>
+  <div class="rps-status-grid"><div><small>현재 문제</small><strong id="quiz-admin-round">—</strong></div>
+   <div><small>남은 시간</small><strong id="quiz-admin-timer">20초</strong></div>
+   <div><small>응답 완료</small><strong id="quiz-admin-submitted">0명</strong></div></div>
+  <h4 id="quiz-admin-question">—</h4><div id="quiz-admin-options" class="quiz-options-display"></div>
+  <h4 id="quiz-admin-pending-label">아직 답하지 않은 사람</h4><div id="quiz-admin-pending" class="admin-roster"></div>
+  <div id="quiz-admin-results" hidden><h4 id="quiz-admin-answer">정답: —</h4>
+   <p id="quiz-admin-explain" class="help"></p>
+   <h4>현재 순위 (상위 10명)</h4><div id="quiz-admin-leaders" class="sw-ranking"></div></div>
+ </div>
+</section>
+
 <div class="action-row" style="margin-top:16px"><button id="reset-game" type="button" class="btn btn-outline">↻ 게임 초기화</button><button id="end-event" type="button" class="btn btn-danger">행사 전체 종료</button></div>
 <p id="game-action-message" class="feedback" role="status"></p>
-<div class="block-message" style="margin-top:15px">9단계에서는 가위바위보와 시간을 잡아라를 실제 플레이할 수 있습니다. 나머지 네 게임은 후속 단계에서 제작합니다.</div>
+<div class="block-message" style="margin-top:15px">10단계에서는 가위바위보·시간을 잡아라·AI 퀴즈를 실제 플레이할 수 있습니다. 나머지 세 게임은 후속 단계에서 제작합니다.</div>
 </section></div></div>
 </main><footer class="footer">WONHO PLAY · 독립 제작 · 관리자 인증은 Supabase에서 검증합니다.</footer></div></body></html>

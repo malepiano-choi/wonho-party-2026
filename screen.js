@@ -21,7 +21,7 @@ async function initialize(){
 function start(){
   if(timer)clearInterval(timer);if(rpsTimer)clearInterval(rpsTimer);
   void refresh();timer=setInterval(refresh,2000);
-  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();},1500);
+  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();if(activeQuiz)void refreshQuiz();renderQuizClock();},1500);
 }
 function renderArrivals(names){
   const wrap=$('screen-arrivals');
@@ -48,6 +48,7 @@ async function refresh(){
     const playing=!ended&&!!data.game_key&&['collecting','revealing','results'].includes(data.game_phase);
     activeRps=playing&&data.game_key==='rps';
     activeSw=playing&&data.game_key==='stopwatch';
+    activeQuiz=playing&&data.game_key==='quiz';
     show('screen-waiting',!ended&&!playing);show('screen-game',playing);show('screen-ended',ended);
     setText('screen-phase',ended?'행사 종료':playing?'진행 중':'입장 중');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
@@ -56,10 +57,11 @@ async function refresh(){
       setText('screen-game-title',data.game_title);
       setText('screen-game-count',data.participant_count??names.length);
       setText('screen-game-phase',data.game_phase==='results'?'결과 발표':'선택 중');
-      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-generic',!activeRps&&!activeSw);
+      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz);
       if(activeRps)await refreshRps();else rps=null;
       if(activeSw)await refreshSw();else sw=null;
-    }else {rps=null;sw=null;activeSw=false;}
+      if(activeQuiz)await refreshQuiz();else quiz=null;
+    }else {rps=null;sw=null;quiz=null;activeSw=false;activeQuiz=false;}
     if(ended){setText('screen-ended-title',data.title);setText('screen-ended-message',data.display_message||'함께해 주셔서 감사합니다!');}
   }catch(err){show('screen-message',true);setText('screen-message','연결 오류: '+failText(err));}
 }
@@ -141,6 +143,57 @@ function renderSw(){
     if(!results.length)wrap.append(node('span','roster-empty','제출된 기록이 없습니다.'));
     setText('screen-sw-result-message',sw.mode==='practice'?'연습 결과입니다. 본게임에서는 모두 다시 시작합니다.':'🏆 최종 상위 3명 선정!');
   }
+}
+
+
+// 10단계 행사장 퀴즈 중계 · 현재 문제 공개 후에만 표시
+let activeQuiz=false,quiz=null,quizFetchAt=0,quizLoading=false;
+async function refreshQuiz(){
+ if(!activeQuiz||!code||quizLoading)return;quizLoading=true;
+ try{
+   const {data,error}=await client.rpc('party_quiz_public_state',{p_join_code:code});
+   if(error)throw error;if(!data||!activeQuiz)return;
+   quiz=data;quizFetchAt=performance.now();renderQuiz();
+ }catch(err){setText('screen-message','퀴즈 중계 업데이트 오류: '+failText(err));}
+ finally{quizLoading=false;}
+}
+function quizLeft(){return quiz?Math.max(0,Number(quiz.seconds_remaining||0)-(performance.now()-quizFetchAt)/1000):0;}
+function renderQuizClock(){
+ if(!quiz||quiz.status!=='collecting')return;
+ const s=quizLeft();setText('screen-quiz-timer',Math.ceil(s)+'초');
+ $('screen-quiz-progress').style.width=`${Math.min(100,s/20*100)}%`;
+}
+function renderQuiz(){
+ if(!quiz)return;
+ const collecting=quiz.status==='collecting';
+ setText('screen-quiz-round',quiz.mode==='practice'?'🎮 연습 문제 · 점수 미반영':`본게임 ${quiz.seq_no}/${quiz.main_count}번 문제`);
+ show('screen-quiz-collecting',collecting);show('screen-quiz-results',!collecting);
+ if(collecting){
+   setText('screen-quiz-question',quiz.question);
+   const options=$('screen-quiz-options');options.replaceChildren();
+   (quiz.options||[]).forEach((x,i)=>options.append(node('div','quiz-display-option',`${i+1}. ${x}`)));
+   setText('screen-quiz-message',`${quiz.answered} / ${quiz.total}명 답변 완료`);
+   // 공개 API는 정답 공개 전 참가자별 제출 여부를 공개하지 않습니다.
+   const wrap=$('screen-quiz-pending');wrap.replaceChildren();
+   wrap.append(node('span','roster-empty',`${quiz.total-quiz.answered}명 응답 대기 중 · 정답은 아직 공개되지 않았습니다.`));
+ }else{
+   setText('screen-quiz-result-question',quiz.question);
+   setText('screen-quiz-answer',`정답: ${quiz.correct_index+1}번 · ${quiz.options[quiz.correct_index]}`);
+   setText('screen-quiz-explain',quiz.explanation||'');
+   const votes=$('screen-quiz-votes');votes.replaceChildren();
+   (quiz.options||[]).forEach((opt,i)=>{
+     const count=Number((quiz.vote_counts||[]).find(x=>x.option===i)?.count||0);
+     const line=node('div','quiz-vote-line'+(quiz.correct_index===i?' correct':''));
+     line.append(node('span','quiz-vote-label',`${i+1}. ${opt}`));
+     const track=node('div','quiz-vote-track');const fill=node('div','quiz-vote-fill');
+     fill.style.width=`${quiz.answered?count/quiz.answered*100:0}%`;track.append(fill);line.append(track);
+     line.append(node('span','',`${count}명`));votes.append(line);
+   });
+   setText('screen-quiz-leader-label',quiz.finished?'🏆 최종 상위 순위':'🏆 현재 상위 순위');
+   const leaders=$('screen-quiz-leaders');leaders.replaceChildren();
+   (quiz.leaders||[]).slice(0,quiz.finished?10:5).forEach(x=>leaders.append(node('div','screen-sw-rank',`${x.rank}위 · ${x.nickname} · ${x.points}점`)));
+ }
+ renderQuizClock();
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

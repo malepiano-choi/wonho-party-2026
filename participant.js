@@ -65,7 +65,7 @@ async function enterLobby(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+me.event_id},()=>refresh())
     .subscribe();
   pollTimer=setInterval(refresh,2500);
-  rpsTimer=setInterval(()=>{renderClock();renderSwClock();if(rps&&rps.status==='collecting'){
+  rpsTimer=setInterval(()=>{renderClock();renderSwClock();renderQuizClock();if(rps&&rps.status==='collecting'){
     // 새 라운드마다 카운트다운을 서버 기준으로 새로 받아옵니다.
     if(performance.now()-fetchAt>1900)refreshRps();
   }},120);
@@ -94,10 +94,12 @@ async function refresh(){
       setText('guest-game-title',data.game_title);
       const isRps=data.game_key==='rps';
       const isSw=data.game_key==='stopwatch';
-      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-generic',!isRps&&!isSw);
+      const isQuiz=data.game_key==='quiz';
+      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-quiz',isQuiz);show('guest-generic',!isRps&&!isSw&&!isQuiz);
       if(isRps)await refreshRps();else rps=null;
       if(isSw)await refreshSw();else sw=null;
-    }else {rps=null;sw=null;}
+      if(isQuiz)await refreshQuiz();else quiz=null;
+    }else {rps=null;sw=null;quiz=null;}
     if(ended)setText('guest-end-message',data.display_message||'행사가 종료되었습니다.');
   }catch(err){notice('대기실 업데이트 실패: '+failText(err),'error');}
 }
@@ -229,6 +231,63 @@ async function submitStopwatch(){
     await refreshSw();
   }catch(err){setText('sw-player-message','기록 제출 오류: '+failText(err));await refreshSw();}
   finally{swSubmitting=false;renderSw();}
+}
+
+
+// 10단계 AI 퀴즈 · 1문항당 20초, 참가자별 답변 1회, 서버 채점
+let quiz=null,quizFetchAt=0,quizSubmitting=false,quizLoading=false;
+async function refreshQuiz(){
+ if(!me||quizLoading)return;quizLoading=true;
+ try{
+   const result=await rpc('party_quiz_player_state',{p_join_code:joinCode});
+   if(!result){quiz=null;return;}
+   quiz=result;quizFetchAt=performance.now();renderQuiz();
+ }catch(err){setText('quiz-player-message','퀴즈 연결 오류: '+failText(err));}
+ finally{quizLoading=false;}
+}
+function quizLeft(){return quiz?Math.max(0,Number(quiz.seconds_remaining||0)-(performance.now()-quizFetchAt)/1000):0;}
+function renderQuizClock(){
+ if(!quiz||quiz.status!=='collecting')return;
+ const seconds=quizLeft();
+ setText('quiz-player-timer',Math.ceil(seconds)+'초');
+ $('quiz-player-progress').style.width=`${Math.min(100,seconds/20*100)}%`;
+ document.querySelectorAll('[data-quiz-choice]').forEach(b=>b.disabled=quiz.submitted||quizSubmitting||seconds<=0);
+ if(seconds<=0&&!quiz.submitted)setText('quiz-player-message','20초가 지났습니다. 이번 문제는 미응답 처리됩니다.');
+}
+function renderQuiz(){
+ if(!quiz)return;
+ const collecting=quiz.status==='collecting';
+ setText('quiz-player-round',quiz.mode==='practice'?'🎮 연습 문제 · 점수 미반영':`본게임 ${quiz.seq_no}/${quiz.main_count}번 문제`);
+ show('quiz-player-collecting',collecting);show('quiz-player-results',!collecting);
+ if(collecting){
+   setText('quiz-player-question',quiz.question);
+   const container=$('quiz-player-options');container.replaceChildren();
+   (quiz.options||[]).forEach((choice,i)=>{
+     const b=node('button','quiz-choice-btn'+(quiz.my_choice===i?' is-chosen':''),`${i+1}. ${choice}`);
+     b.type='button';b.dataset.quizChoice=String(i);
+     b.disabled=quiz.submitted||quizSubmitting||quizLeft()<=0;
+     b.addEventListener('click',()=>submitQuiz(i));container.append(b);
+   });
+   setText('quiz-player-message',quiz.submitted?`답변 제출 완료! ${quiz.my_choice+1}번을 선택했습니다.`:'정답 하나를 선택하세요. 한 번 제출하면 변경할 수 없습니다.');
+   renderQuizClock();
+ }else{
+   setText('quiz-player-answer',`정답: ${quiz.correct_index+1}번 · ${quiz.options[quiz.correct_index]}`);
+   setText('quiz-player-explain',quiz.explanation||'해설이 없습니다.');
+   const mine=quiz.my_choice==null?'미응답':quiz.my_correct?'정답! 🎉':'이번 문제는 오답입니다.';
+   setText('quiz-player-outcome',quiz.mode==='practice'?`연습 결과: ${mine}`:`${mine} · ${quiz.my_correct?'+100점':'0점'}`);
+   setText('quiz-player-points',quiz.mode==='practice'?'연습 문제는 점수에 반영되지 않습니다.':`현재 누적 ${quiz.my_points||0}점 · ${quiz.my_correct_count||0}문항 정답${quiz.finished?' · 본게임 종료!':''}`);
+ }
+}
+async function submitQuiz(choice){
+ if(!quiz||quiz.status!=='collecting'||quiz.submitted||quizSubmitting||quizLeft()<=0)return;
+ quizSubmitting=true;document.querySelectorAll('[data-quiz-choice]').forEach(b=>b.disabled=true);
+ setText('quiz-player-message','답변 제출 중…');
+ try{
+   const result=await rpc('party_quiz_submit',{p_round_id:quiz.round_id,p_choice:choice});
+   quiz.submitted=result.choice!=null;quiz.my_choice=result.choice;renderQuiz();
+   await refreshQuiz();
+ }catch(err){setText('quiz-player-message','답변 오류: '+failText(err));await refreshQuiz();}
+ finally{quizSubmitting=false;renderQuiz();}
 }
 
 document.addEventListener('DOMContentLoaded',initialize);
