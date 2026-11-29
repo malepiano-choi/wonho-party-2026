@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=12" defer></script>
-  <script src="participant.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
+  <script src="participant.js?v=13" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -106,6 +106,17 @@
   <button id="bingo-claim" type="button" class="btn btn-primary bingo-claim" hidden disabled>🎉 빙고! 순위 도전</button>
   <p id="bingo-player-feedback" class="rps-player-message" role="status"></p>
   <div id="bingo-player-result" class="bingo-player-result" hidden></div>
+</div>
+<div id="guest-raffle" class="rps-player raffle-player" hidden>
+  <p class="rps-kicker">🎁 행운권 추첨</p>
+  <div id="raffle-player-message" class="raffle-player-message" role="status">행운의 주인공을 기다리고 있습니다!</div>
+  <div id="raffle-player-congrats" class="raffle-congrats" hidden aria-live="polite">
+    <span class="raffle-confetti">🎊 🎉 🎊</span>
+    <strong>축하합니다!</strong>
+    <p id="raffle-player-prize">행운권에 당첨되었습니다!</p>
+  </div>
+  <p id="raffle-player-remaining" class="help"></p>
+  <div id="raffle-player-history" class="raffle-history"></div>
 </div>
 <div id="guest-quiz" class="rps-player quiz-player" hidden>
  <p id="quiz-player-round" class="rps-kicker">연습 문제</p>

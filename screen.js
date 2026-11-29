@@ -7,6 +7,7 @@ let client,code='',timer=null,rpsTimer=null,previousNames=[],activeRps=false,rps
 let activeSw=false,sw=null,loadingSw=false,lastSwPendingKey='';
 let activeTug=false,tug=null,tugFetchAt=0,loadingTug=false;
 let activeBingo=false,bingo=null,bingoLoading=false;
+let activeRaffle=false,raffle=null,raffleLoading=false,raffleFetchAt=0,raffleAnimation=null,raffleFrame=0,raffleRefreshPending=false;
 async function initialize(){
   client=W.createClient();if(!client)return;
   $('screen-code-form').addEventListener('submit',e=>{
@@ -53,6 +54,7 @@ async function refresh(){
     activeQuiz=playing&&data.game_key==='quiz';
     activeTug=playing&&data.game_key==='tug';
     activeBingo=playing&&data.game_key==='bingo';
+    activeRaffle=playing&&data.game_key==='raffle';
     show('screen-waiting',!ended&&!playing);show('screen-game',playing);show('screen-ended',ended);
     setText('screen-phase',ended?'행사 종료':playing?'진행 중':'입장 중');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
@@ -61,13 +63,14 @@ async function refresh(){
       setText('screen-game-title',data.game_title);
       setText('screen-game-count',data.participant_count??names.length);
       setText('screen-game-phase',data.game_phase==='results'?'결과 발표':'선택 중');
-      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-tug',activeTug);show('screen-bingo',activeBingo);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz&&!activeTug&&!activeBingo);
+      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-tug',activeTug);show('screen-bingo',activeBingo);show('screen-raffle',activeRaffle);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz&&!activeTug&&!activeBingo&&!activeRaffle);
       if(activeRps)await refreshRps();else rps=null;
       if(activeSw)await refreshSw();else sw=null;
       if(activeQuiz)await refreshQuiz();else quiz=null;
       if(activeTug)await refreshTug();else tug=null;
       if(activeBingo)await refreshBingo();else bingo=null;
-    }else {rps=null;sw=null;quiz=null;tug=null;activeSw=false;activeQuiz=false;activeTug=false;activeBingo=false;}
+      if(activeRaffle)await refreshRaffle();else {raffle=null;stopRaffleAnimation();}
+    }else {rps=null;sw=null;quiz=null;tug=null;activeSw=false;activeQuiz=false;activeTug=false;activeBingo=false;activeRaffle=false;stopRaffleAnimation();}
     if(ended){setText('screen-ended-title',data.title);setText('screen-ended-message',data.display_message||'함께해 주셔서 감사합니다!');}
   }catch(err){show('screen-message',true);setText('screen-message','연결 오류: '+failText(err));}
 }
@@ -291,6 +294,69 @@ function renderBingo(){
      wrap.append(card);
    });
  }
+}
+
+// 13단계: PC에서 닉네임 목록을 약 3바퀴 회전시키고 점차 느려지게 표시.
+// 실제 당첨자는 서버에서 미리 뽑되, 발표 시각 전 공개 RPC는 당첨자 정보를 전혀 반환하지 않습니다.
+function stopRaffleAnimation(){
+ if(raffleFrame){cancelAnimationFrame(raffleFrame);raffleFrame=0;}
+ raffleAnimation=null;
+}
+async function refreshRaffle(){
+ if(!activeRaffle||!code||raffleLoading)return;raffleLoading=true;
+ try{
+  const {data,error}=await client.rpc('party_raffle_public_state',{p_join_code:code});
+  if(error)throw error;if(!activeRaffle||!data)return;
+  const newRound=data.draw_id!==raffle?.draw_id;
+  raffle=data;raffleFetchAt=performance.now();
+  if(newRound)stopRaffleAnimation();
+  renderRaffle();
+ }catch(e){setText('screen-message','행운권 중계 오류: '+failText(e));}
+ finally{raffleLoading=false;}
+}
+function raffleAnimationTick(){
+ if(!activeRaffle||!raffle||raffle.status!=='spinning'){stopRaffleAnimation();return;}
+ const ms=Number(raffle.spin_duration_ms||12000);
+ const left=Math.max(0,Number(raffle.milliseconds_until_reveal||0)-(performance.now()-raffleFetchAt));
+ const fraction=Math.max(0,Math.min(1,(ms-left)/ms));
+ const items=raffle.eligible_names||[];
+ // 시작은 빠르게, 종료에 가까울수록 천천히. 정확히 3회 전체 목록을 훑습니다.
+ const advanced=1-Math.pow(1-fraction,2.5);
+ if(items.length){
+   const step=Math.min(items.length*3-1,Math.floor(advanced*items.length*3));
+   const name=items[step%items.length];
+   setText('screen-raffle-name',name);
+   setText('screen-raffle-progress',`🎲 ${raffle.draw_no}회차 ${raffle.requested_count}명 추첨 중 · 공개까지 ${(left/1000).toFixed(1)}초`);
+ }
+ if(left<=0){stopRaffleAnimation();
+   if(!raffleRefreshPending){raffleRefreshPending=true;void refreshRaffle().finally(()=>{raffleRefreshPending=false;});}
+   return;
+ }
+ raffleFrame=requestAnimationFrame(raffleAnimationTick);
+}
+function renderRaffle(){
+ if(!raffle)return;
+ setText('screen-raffle-round',`${raffle.draw_no}회차 · 이번 추첨 ${raffle.requested_count}명 · 남은 미당첨자 ${raffle.remaining_count}명`);
+ const spinning=raffle.status==='spinning';
+ show('screen-raffle-spin',spinning);
+ show('screen-raffle-reveal',!spinning);
+ if(spinning){
+  if(!raffleAnimation){
+   raffleAnimation={id:raffle.draw_id};
+   if(raffleFrame)cancelAnimationFrame(raffleFrame);
+   raffleFrame=requestAnimationFrame(raffleAnimationTick);
+  }
+ }else{
+  stopRaffleAnimation();
+  const wrap=$('screen-raffle-winners');wrap.replaceChildren();
+  (raffle.draw_winners||[]).forEach((w,i)=>{
+    const item=node('div','raffle-winner-card');item.style.animationDelay=`${i*90}ms`;
+    item.append(node('span','raffle-winner-rank',`${raffle.draw_no}회차 · 당첨 ${i+1}`),node('strong','',w.nickname));wrap.append(item);
+  });
+  setText('screen-raffle-progress',raffle.status==='finished'?'🎊 행운권 추첨이 종료됐습니다.':'🎊 추첨 완료! 다음 회차에는 기존 당첨자가 제외됩니다.');
+ }
+ const hist=$('screen-raffle-history');hist.replaceChildren();
+ (raffle.all_winners||[]).forEach(w=>hist.append(node('span','raffle-history-chip',`${w.draw_no}회차 · ${w.nickname}`)));
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

@@ -7,6 +7,7 @@ let client,session=null,me=null,joinCode='',pollTimer=null,eventChannel=null,rps
 let loading=false,previousRoster='',rps=null,fetchAt=0,selecting=false,autoSentFor='';
 let sw=null,swFetchAt=0,swRoundId='',swStartMono=0,swSubmitting=false;
 let bingo=null,bingoFetchAt=0,bingoBusy=false,bingoLoading=false;
+let raffle=null,raffleLoading=false;
 let tug=null,tugFetchAt=0,tugRoundId='',tugTaps=0,tugSentTaps=0,tugSending=false,tugFinalSent=false,tugLoading=false,tugLastFlush=0;
 function cleanup(){
   if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
@@ -102,13 +103,15 @@ async function refresh(){
       const isQuiz=data.game_key==='quiz';
       const isTug=data.game_key==='tug';
       const isBingo=data.game_key==='bingo';
-      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-quiz',isQuiz);show('guest-tug',isTug);show('guest-bingo',isBingo);show('guest-generic',!isRps&&!isSw&&!isQuiz&&!isTug&&!isBingo);
+      const isRaffle=data.game_key==='raffle';
+      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-quiz',isQuiz);show('guest-tug',isTug);show('guest-bingo',isBingo);show('guest-raffle',isRaffle);show('guest-generic',!isRps&&!isSw&&!isQuiz&&!isTug&&!isBingo&&!isRaffle);
       if(isRps)await refreshRps();else rps=null;
       if(isSw)await refreshSw();else sw=null;
       if(isQuiz)await refreshQuiz();else quiz=null;
       if(isTug)await refreshTug();else tug=null;
       if(isBingo)await refreshBingo();else bingo=null;
-    }else {rps=null;sw=null;quiz=null;tug=null;bingo=null;}
+      if(isRaffle)await refreshRaffle();else raffle=null;
+    }else {rps=null;sw=null;quiz=null;tug=null;bingo=null;raffle=null;}
     if(ended)setText('guest-end-message',data.display_message||'행사가 종료되었습니다.');
   }catch(err){notice('대기실 업데이트 실패: '+failText(err),'error');}
 }
@@ -457,6 +460,30 @@ async function claimBingo(){
    setText('bingo-player-feedback',`빙고 접수 성공! 서버 확정 ${r.rank}위`);await refreshBingo();
  }catch(e){setText('bingo-player-feedback','빙고 접수 실패: '+failText(e));await refreshBingo();}
  finally{bingoBusy=false;renderBingo();}
+}
+
+// 추첨 당첨 사실은 서버의 발표 시각이 지난 후에만 휴대전화에서 조회 가능합니다.
+async function refreshRaffle(){
+ if(!me||raffleLoading)return;raffleLoading=true;
+ try{
+   const d=await rpc('party_raffle_player_state',{p_join_code:joinCode});
+   raffle=d;renderRaffle();
+ }catch(e){setText('raffle-player-message','추첨 결과 확인 오류: '+failText(e));}
+ finally{raffleLoading=false;}
+}
+function renderRaffle(){
+ if(!raffle)return;
+ const won=raffle.my_win;
+ show('raffle-player-congrats',!!won);
+ if(won){
+   setText('raffle-player-prize',`${won.draw_no}회차 행운권에 당첨되었습니다!`);
+   setText('raffle-player-message','🎉 행운의 주인공입니다!');
+ }else if(raffle.status==='spinning'){
+   setText('raffle-player-message',`${raffle.draw_no}회차 추첨 중! 중계 화면을 확인해 주세요.`);
+ }else setText('raffle-player-message','다음 추첨의 행운을 기대해 주세요!');
+ setText('raffle-player-remaining',`남은 미당첨자 ${raffle.remaining_count}명`);
+ const wrap=$('raffle-player-history');wrap.replaceChildren();
+ (raffle.all_winners||[]).forEach(w=>wrap.append(node('span','raffle-history-chip',`${w.draw_no}회차 · ${w.nickname}`)));
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

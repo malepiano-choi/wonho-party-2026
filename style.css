@@ -178,3 +178,22 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 .bingo-grid-screen .bingo-cross{font-size:clamp(57px,6vw,88px)}
 @media(max-width:480px){.bingo-grid{gap:5px}.bingo-grid .bingo-cell{border-radius:9px}.bingo-grid-player .bingo-cell{font-size:25px}.bingo-progress-row{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.bingo-your-turn,.bingo-claim{animation:none!important}.bingo-your-turn{outline:4px solid #ffd17e}}
+
+
+/* 13단계 행운권 추첨 */
+.raffle-admin{max-width:100%}.raffle-count-form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.raffle-count-form label{font-size:16px;font-weight:800}.raffle-count-form input{width:95px;max-width:120px;min-height:50px;border-radius:12px;padding:10px 14px;font-size:23px;font-weight:800;background:#f5f7ff;color:#1a2747}
+.raffle-history{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:15px auto;max-width:960px}
+.raffle-history-chip{font-size:13px;padding:7px 10px;border-radius:20px;background:#263b60;color:#e5efff;border:1px solid #54698c}
+.raffle-player-message{font-size:clamp(20px,5.5vw,30px);font-weight:850;color:#ffe4ae;margin:24px auto}
+.raffle-congrats{display:grid;place-items:center;gap:14px;padding:28px 12px;margin:16px auto;border-radius:20px;border:2px solid #ffcf66;background:linear-gradient(135deg,#663c26,#263b60);box-shadow:0 0 40px #ffca6380;animation:raffle-congrats-rise .8s both}
+.raffle-congrats strong{font-size:clamp(34px,10vw,59px);color:#ffdf80;text-shadow:0 4px 15px #121629}
+.raffle-congrats p{color:#fff;font-size:clamp(18px,5vw,25px)}.raffle-confetti{font-size:32px}
+.screen-raffle{width:min(100%,1100px);margin:auto}.raffle-wheel{padding:40px 16px;min-height:225px;display:grid;place-items:center;margin:30px auto 12px;max-width:880px;border-radius:28px;border:3px solid #e8b861;background:radial-gradient(circle,#395981 0%,#1e304e 70%);box-shadow:0 0 48px #e5ba546a;overflow:hidden}
+.raffle-wheel-name{font-size:clamp(32px,6vw,78px);font-weight:950;color:#ffdf85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 18px #ffca69a2}
+.raffle-winners{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px auto 16px;max-width:1080px}
+.raffle-winner-card{border:2px solid #e6bc64;border-radius:18px;padding:18px 12px;background:linear-gradient(145deg,#314b73,#1c2a48);display:grid;gap:8px;animation:raffle-congrats-rise .55s both}
+.raffle-winner-card strong{font-size:clamp(18px,2.7vw,31px);color:#ffe4a4;overflow-wrap:anywhere}.raffle-winner-rank{font-size:14px;color:#bdd1ef}
+@keyframes raffle-congrats-rise{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:560px){.raffle-wheel{min-height:170px;padding:26px 10px}.raffle-winners{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.raffle-congrats,.raffle-winner-card{animation:none}}

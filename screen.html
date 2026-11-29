@@ -2,10 +2,10 @@
 <html lang="ko"><head>
 <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#111a35" name="theme-color"/><title>행사장 중계 | WONHO PLAY</title>
-<link href="style.css?v=12" rel="stylesheet"/>
+<link href="style.css?v=13" rel="stylesheet"/>
 <script defer="" src="config.js"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer="" src="app.js?v=12"></script><script defer="" src="screen.js?v=12"></script></head>
+<script defer="" src="app.js?v=13"></script><script defer="" src="screen.js?v=13"></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -83,6 +83,19 @@
     <h2 class="screen-sw-emblem">🏆 빙고 최종 1·2·3위</h2>
     <div id="screen-bingo-podium" class="quiz-podium"></div>
   </div>
+</div>
+<div id="screen-raffle" class="screen-raffle" hidden>
+  <p class="rps-kicker">🎁 행운권 추첨</p>
+  <p id="screen-raffle-round" class="screen-subtitle">당첨자 추첨을 준비하고 있습니다</p>
+  <div id="screen-raffle-spin" class="raffle-wheel" aria-live="off">
+    <div id="screen-raffle-name" class="raffle-wheel-name">✨ 행운을 빕니다 ✨</div>
+  </div>
+  <p id="screen-raffle-progress" class="screen-subtitle">참가자들의 닉네임이 세 번 지나간 뒤 당첨자가 공개됩니다.</p>
+  <div id="screen-raffle-reveal" hidden>
+    <h2 class="screen-sw-emblem">🎉 축하합니다! 행운권 당첨자</h2>
+    <div id="screen-raffle-winners" class="raffle-winners"></div>
+  </div>
+  <div id="screen-raffle-history" class="raffle-history"></div>
 </div>
 <div id="screen-tug" class="screen-tug" hidden>
  <p id="screen-tug-mode" class="rps-kicker">팀 줄다리기 · 연습 7초</p>
