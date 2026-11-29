@@ -198,7 +198,7 @@ function renderSwClock(){
   const cutoff=collecting&&(secondsLeft<=0||ms>30000);
   $('sw-stop').disabled=!collecting||sw.submitted||swSubmitting||cutoff;
   if(collecting&&!sw.submitted){
-    setText('sw-player-message',cutoff?'기록 제출 시간이 마감되었습니다.':swSubmitting?'기록을 제출하고 있습니다.':'눈을 감고 10초를 느껴 보세요. 정확하다고 생각하면 멈추기를 누르세요!');
+    setText('sw-player-message',cutoff?'기록 제출 시간이 마감되었습니다.':swSubmitting?'기록을 제출하고 있습니다.':`눈을 감고 ${(Number(sw.target_ms|| (sw.mode==='practice'?7000:10000))/1000).toFixed(3)}초를 느껴 보세요. 정확하다고 생각하면 멈추기를 누르세요!`);
     setText('sw-remaining',Math.ceil(secondsLeft)+'초 남음 (제출 마감까지)');
     $('sw-deadline-progress').style.width=`${Math.min(100,secondsLeft/40*100)}%`;
   }
@@ -206,7 +206,8 @@ function renderSwClock(){
 function renderSw(){
   if(!sw)return;
   const collecting=sw.status==='collecting';
-  setText('sw-player-round',sw.mode==='practice'?'연습 게임 · 순위 미반영':'본게임 · 상위 3명 선발');
+  setText('sw-player-round',sw.mode==='practice'?'연습 게임 · 목표 7.000초 (시상 제외)':'본게임 1회 · 목표 10.000초');
+  setText('sw-player-target',(Number(sw.target_ms|| (sw.mode==='practice'?7000:10000))/1000).toFixed(3)+'초');
   show('sw-player-collecting',collecting);show('sw-player-results',!collecting);
   if(collecting){
     show('sw-player-submitted',sw.submitted);
@@ -216,8 +217,8 @@ function renderSw(){
     const v=sw.my_elapsed_ms;
     setText('sw-player-result-record',v==null?'미제출':(v/1000).toFixed(3)+'초');
     setText('sw-player-result-info',v==null?'이번 회차에 기록을 제출하지 않았습니다.':
-      sw.mode==='practice'?`연습 기록 · 목표와 오차 ${(Math.abs(v-10000)/1000).toFixed(3)}초`:
-        `본게임 ${sw.my_rank||'-'}위 · ${sw.my_winner?'🏆 수상자입니다!':'다음 게임에도 참여해 주세요.'}`);
+      sw.mode==='practice'?`연습 ${sw.my_rank||'-'}위 · 목표 ${(sw.target_ms/1000).toFixed(3)}초 · 오차 ${(Math.abs(v-sw.target_ms)/1000).toFixed(3)}초 (시상 제외)`: 
+        `본게임 ${sw.my_rank||'-'}위 · 목표 10.000초 · 오차 ${(Math.abs(v-sw.target_ms)/1000).toFixed(3)}초 · ${sw.my_winner?'🏆 수상자입니다!':'다음 게임에도 참여해 주세요.'}`);
   }
 }
 async function submitStopwatch(){
@@ -258,7 +259,7 @@ function renderQuiz(){
  if(!quiz)return;
  const collecting=quiz.status==='collecting';
  setText('quiz-player-round',quiz.mode==='practice'?'🎮 연습 문제 · 점수 미반영':`본게임 ${quiz.seq_no}/${quiz.main_count}번 문제`);
- show('quiz-player-collecting',collecting);show('quiz-player-results',!collecting);
+ show('quiz-player-collecting',collecting);show('quiz-player-results',!collecting);show('quiz-player-final',!collecting&&quiz.mode==='main'&&!!quiz.finished);
  if(collecting){
    setText('quiz-player-question',quiz.question);
    const container=$('quiz-player-options');container.replaceChildren();
@@ -268,14 +269,19 @@ function renderQuiz(){
      b.disabled=quiz.submitted||quizSubmitting||quizLeft()<=0;
      b.addEventListener('click',()=>submitQuiz(i));container.append(b);
    });
-   setText('quiz-player-message',quiz.submitted?`답변 제출 완료! ${quiz.my_choice+1}번을 선택했습니다.`:'정답 하나를 선택하세요. 한 번 제출하면 변경할 수 없습니다.');
+   setText('quiz-player-message',quiz.submitted?`답변 제출 완료! ${quiz.my_choice+1}번을 선택했습니다.`:'정답일 때 빠르게 제출할수록 100~200점을 얻습니다. 한 번 제출하면 변경할 수 없습니다.');
    renderQuizClock();
  }else{
    setText('quiz-player-answer',`정답: ${quiz.correct_index+1}번 · ${quiz.options[quiz.correct_index]}`);
    setText('quiz-player-explain',quiz.explanation||'해설이 없습니다.');
    const mine=quiz.my_choice==null?'미응답':quiz.my_correct?'정답! 🎉':'이번 문제는 오답입니다.';
-   setText('quiz-player-outcome',quiz.mode==='practice'?`연습 결과: ${mine}`:`${mine} · ${quiz.my_correct?'+100점':'0점'}`);
+   setText('quiz-player-outcome',quiz.mode==='practice'?`연습 결과: ${mine}`:`${mine} · 이번 문제 +${Number(quiz.my_earned_points||0)}점${quiz.my_correct&&quiz.my_response_ms!=null?` · 응답 ${(quiz.my_response_ms/1000).toFixed(3)}초`:''}`);
    setText('quiz-player-points',quiz.mode==='practice'?'연습 문제는 점수에 반영되지 않습니다.':`현재 누적 ${quiz.my_points||0}점 · ${quiz.my_correct_count||0}문항 정답${quiz.finished?' · 본게임 종료!':''}`);
+   show('quiz-player-final',!!quiz.finished&&quiz.mode==='main');
+   if(quiz.finished&&quiz.mode==='main'){
+     setText('quiz-player-final-rank',`${quiz.my_rank??'-'}위 / ${quiz.total}명`);
+     setText('quiz-player-final-score',`${Number(quiz.my_points||0).toLocaleString('ko-KR')}점`);
+   }
  }
 }
 async function submitQuiz(choice){

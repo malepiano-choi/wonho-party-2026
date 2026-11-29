@@ -61,7 +61,7 @@
 <div id="guest-stopwatch" class="rps-player" hidden>
 <p id="sw-player-round" class="rps-kicker">연습 게임</p>
 <div id="sw-player-collecting">
-<div class="sw-target">목표 시간 <strong>10.00초</strong></div>
+<div class="sw-target">목표 시간 <strong id="sw-player-target">7.000초</strong></div>
 <p class="help">화면이 표시되면 측정이 시작됩니다. 경과 시간은 보이지 않습니다.</p>
 <button type="button" id="sw-stop" class="sw-stop-button" disabled>■ 멈추기</button>
 <div class="rps-progress-track"><div id="sw-deadline-progress" class="rps-progress-fill" style="width:100%"></div></div>
@@ -88,6 +88,11 @@
    <p id="quiz-player-explain" class="help"></p>
    <p id="quiz-player-outcome" class="rps-player-outcome"></p>
    <p id="quiz-player-points" class="rps-player-outcome"></p>
+   <div id="quiz-player-final" class="quiz-final-panel" hidden aria-live="polite">
+     <span class="quiz-final-label">🏅 나의 최종 결과</span>
+     <strong id="quiz-player-final-rank">—</strong>
+     <span id="quiz-player-final-score">—</span>
+   </div>
  </div>
 </div>
 

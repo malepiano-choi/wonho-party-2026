@@ -124,7 +124,8 @@ async function refreshSw(){
 function renderSw(){
   if(!sw)return;
   const collecting=sw.status==='collecting';
-  setText('screen-sw-round',sw.mode==='practice'?'연습 게임 · 결과는 순위에 반영되지 않습니다.':'본게임 · 가장 정확한 3명 선발');
+  setText('screen-sw-round',sw.mode==='practice'?'연습 게임 · 목표 7.000초 · 시상 제외':'본게임 1회 · 목표 10.000초 · 상위 3명 선발');
+  setText('screen-sw-target',(Number(sw.target_ms|| (sw.mode==='practice'?7000:10000))/1000).toFixed(3)+'초');
   show('screen-sw-collecting',collecting);show('screen-sw-results',!collecting);
   if(collecting){
     setText('screen-sw-message',`${sw.submitted} / ${sw.total}명 기록 제출 완료`);
@@ -138,8 +139,8 @@ function renderSw(){
     }
   }else{
     const wrap=$('screen-sw-ranking');wrap.replaceChildren();
-    const results=(sw.results||[]).slice(0,sw.mode==='main'?3:5);
-    results.forEach(x=>wrap.append(node('div','screen-sw-rank',`${x.rank}위  ${x.nickname}  ·  ${(x.elapsed_ms/1000).toFixed(3)}초  ·  오차 ${(Math.abs(x.elapsed_ms-10000)/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
+    const results=(sw.results||[]).slice(0,3);
+    results.forEach(x=>wrap.append(node('div','screen-sw-rank',`${x.rank}위  ${x.nickname}  ·  ${(x.elapsed_ms/1000).toFixed(3)}초  ·  오차 ${(Math.abs(x.elapsed_ms-(sw.target_ms||(sw.mode==='practice'?7000:10000)))/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
     if(!results.length)wrap.append(node('span','roster-empty','제출된 기록이 없습니다.'));
     setText('screen-sw-result-message',sw.mode==='practice'?'연습 결과입니다. 본게임에서는 모두 다시 시작합니다.':'🏆 최종 상위 3명 선정!');
   }
@@ -189,9 +190,22 @@ function renderQuiz(){
      fill.style.width=`${quiz.answered?count/quiz.answered*100:0}%`;track.append(fill);line.append(track);
      line.append(node('span','',`${count}명`));votes.append(line);
    });
-   setText('screen-quiz-leader-label',quiz.finished?'🏆 최종 상위 순위':'🏆 현재 상위 순위');
+   setText('screen-quiz-leader-label',quiz.finished?'🏆 AI 퀴즈 최종 1·2·3위':'🏆 현재 상위 순위');
    const leaders=$('screen-quiz-leaders');leaders.replaceChildren();
-   (quiz.leaders||[]).slice(0,quiz.finished?10:5).forEach(x=>leaders.append(node('div','screen-sw-rank',`${x.rank}위 · ${x.nickname} · ${x.points}점`)));
+   show('screen-quiz-leaders',!quiz.finished);
+   show('screen-quiz-podium',!!quiz.finished);
+   if(quiz.finished){
+     const podium=$('screen-quiz-podium');podium.replaceChildren();
+     (quiz.leaders||[]).slice(0,3).forEach((x,i)=>{
+       const card=node('div',`quiz-podium-item quiz-podium-${i+1}`);
+       card.append(node('span','quiz-podium-rank',`${x.rank}위`));
+       card.append(node('strong','quiz-podium-name',x.nickname));
+       card.append(node('span','quiz-podium-score',`${Number(x.points).toLocaleString('ko-KR')}점`));
+       podium.append(card);
+     });
+   }else{
+     (quiz.leaders||[]).slice(0,5).forEach(x=>leaders.append(node('div','screen-sw-rank',`${x.rank}위 · ${x.nickname} · ${x.points}점`)));
+   }
  }
  renderQuizClock();
 }

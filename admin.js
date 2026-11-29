@@ -195,10 +195,10 @@ function renderSw(){
   $('sw-practice').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting';
   $('sw-main').disabled=busy||!state||state.status!=='revealed'||state.mode!=='practice';
   if(!state){
-    setText('sw-control-explain','목표 시간 10.00초. 연습 1회 후 본게임에서 상위 3명을 선정합니다.');
+    setText('sw-control-explain','연습은 7.000초, 본게임은 10.000초입니다. 본게임은 1회만 진행하며 상위 3명을 선발합니다.');
     return;
   }
-  setText('sw-admin-round',state.mode==='practice'?'연습 게임':'본게임');
+  setText('sw-admin-round',state.mode==='practice'?'연습 7.000초':'본게임 10.000초 (1회)');
   setText('sw-submitted-count',`${state.submitted} / ${state.total}명 기록 제출`);
   setText('sw-pending-count',`아직 제출하지 않은 사람 ${state.pending_names.length}명`);
   const pending=$('sw-pending');pending.replaceChildren();
@@ -209,7 +209,7 @@ function renderSw(){
   show('sw-results',state.status==='revealed');
   const list=$('sw-results-list');list.replaceChildren();
   if(state.status==='revealed'){
-    (state.results||[]).forEach(x=>list.append(node('div','sw-rank-line',`${x.rank}위 · ${x.nickname} · ${(x.elapsed_ms/1000).toFixed(3)}초 · 오차 ${(Math.abs(x.elapsed_ms-10000)/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
+    (state.results||[]).forEach(x=>list.append(node('div','sw-rank-line',`${x.rank}위 · ${x.nickname} · ${(x.elapsed_ms/1000).toFixed(3)}초 · 오차 ${(Math.abs(x.elapsed_ms-(state.target_ms|| (state.mode==='practice'?7000:10000)))/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
     if(!state.results?.length)list.append(node('span','roster-empty','제출 기록이 없습니다.'));
     setText('sw-control-explain',state.mode==='practice'?'연습 종료. 본게임을 시작할 수 있습니다.':'🏆 결과 확정! 상위 3명에게 상품을 지급하세요.');
   }else setText('sw-control-explain','참가자는 자신의 화면에서 시간을 재고 멈추기를 누릅니다. 전원 제출 또는 40초 후 결과 공개 가능합니다.');
@@ -224,7 +224,7 @@ async function runSw(name,success){
 async function swPractice(){
   if(event?.status==='ended'||event?.game_phase==='collecting')return;
   if(event?.current_game==='stopwatch'&&!confirm('새 연습 회차를 만들까요? 이전 기록은 보존됩니다.'))return;
-  await runSw('party_stopwatch_begin_practice','⏱️ 연습 게임이 시작되었습니다.');
+  await runSw('party_stopwatch_begin_practice','⏱️ 7초 연습 게임이 시작되었습니다.');
 }
 async function swReveal(){await runSw('party_stopwatch_reveal','측정 결과를 공개했습니다.');}
 async function swMain(){await runSw('party_stopwatch_begin_main','본게임이 시작되었습니다. 목표 10.00초!');}

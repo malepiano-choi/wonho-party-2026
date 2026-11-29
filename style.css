@@ -122,3 +122,19 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 .quiz-vote-line.correct .quiz-vote-label{color:#ffdfad;font-weight:900}
 #screen-quiz-leaders .screen-sw-rank{font-size:clamp(16px,2vw,24px)}
 @media(max-width:550px){.quiz-choice-list{grid-template-columns:1fr}.quiz-choice-btn{min-height:77px}.quiz-options-display{grid-template-columns:1fr}.quiz-pack-box{padding:10px}}
+
+
+/* 10.1: 속도 점수와 개인/중계 최종 순위 */
+.quiz-final-panel{margin:22px auto;padding:23px 16px;max-width:490px;border:2px solid rgba(255,200,114,.68);border-radius:23px;background:linear-gradient(145deg,#303f63,#1b2945);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.quiz-final-panel[hidden],.quiz-podium[hidden]{display:none!important}
+.quiz-final-label{font-size:16px;font-weight:850;color:#ffdda4}
+#quiz-player-final-rank{font-size:clamp(36px,10vw,59px);color:#fff;font-weight:950}
+#quiz-player-final-score{font-size:clamp(27px,7vw,39px);font-weight:900;color:var(--mint);font-variant-numeric:tabular-nums}
+.quiz-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1040px;margin:20px auto 34px}
+.quiz-podium-item{display:flex;flex-direction:column;gap:13px;min-height:194px;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.26);border-radius:22px;padding:16px 9px;background:linear-gradient(150deg,#283a5e,#1b2847);word-break:keep-all;overflow-wrap:anywhere}
+.quiz-podium-1{border-color:#ffd170;background:linear-gradient(150deg,#514829,#29253a)}
+.quiz-podium-2{border-color:#cfddf9}.quiz-podium-3{border-color:#d5ae8c}
+.quiz-podium-rank{font-size:clamp(25px,3.5vw,46px);font-weight:950;color:#ffdb96}
+.quiz-podium-name{font-size:clamp(16px,2.5vw,29px);font-weight:900;color:#fff}
+.quiz-podium-score{font-size:clamp(24px,3.5vw,43px);font-weight:950;color:var(--mint);font-variant-numeric:tabular-nums}
+@media(max-width:650px){.quiz-podium{gap:7px}.quiz-podium-item{padding:12px 5px;min-height:150px}.quiz-podium-name{font-size:13px}}
