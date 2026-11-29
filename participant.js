@@ -6,6 +6,7 @@ const HAND=['✌️ 가위','✊ 바위','✋ 보'];
 let client,session=null,me=null,joinCode='',pollTimer=null,eventChannel=null,rpsTimer=null;
 let loading=false,previousRoster='',rps=null,fetchAt=0,selecting=false,autoSentFor='';
 let sw=null,swFetchAt=0,swRoundId='',swStartMono=0,swSubmitting=false;
+let bingo=null,bingoFetchAt=0,bingoBusy=false,bingoLoading=false;
 let tug=null,tugFetchAt=0,tugRoundId='',tugTaps=0,tugSentTaps=0,tugSending=false,tugFinalSent=false,tugLoading=false,tugLastFlush=0;
 function cleanup(){
   if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
@@ -29,6 +30,7 @@ async function initialize(){
   client=W.createClient();if(!client)return;
   joinCode=currentCode();$('join-form').addEventListener('submit',join);
   $('sw-stop').addEventListener('click',submitStopwatch);
+  $('bingo-claim').addEventListener('click',claimBingo);
   $('tug-touch').addEventListener('pointerdown',tapTug);
   $('tug-touch').addEventListener('click',e=>{if(e.detail===0)tapTug(e);});
   for(const btn of document.querySelectorAll('[data-rps-choice]')){
@@ -68,7 +70,7 @@ async function enterLobby(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+me.event_id},()=>refresh())
     .subscribe();
   pollTimer=setInterval(refresh,2500);
-  rpsTimer=setInterval(()=>{renderClock();renderSwClock();renderQuizClock();renderTugClock();if(rps&&rps.status==='collecting'){
+  rpsTimer=setInterval(()=>{renderClock();renderSwClock();renderQuizClock();renderTugClock();renderBingoClock();if(rps&&rps.status==='collecting'){
     // 새 라운드마다 카운트다운을 서버 기준으로 새로 받아옵니다.
     if(performance.now()-fetchAt>1900)refreshRps();
   }},120);
@@ -99,12 +101,14 @@ async function refresh(){
       const isSw=data.game_key==='stopwatch';
       const isQuiz=data.game_key==='quiz';
       const isTug=data.game_key==='tug';
-      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-quiz',isQuiz);show('guest-tug',isTug);show('guest-generic',!isRps&&!isSw&&!isQuiz&&!isTug);
+      const isBingo=data.game_key==='bingo';
+      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-quiz',isQuiz);show('guest-tug',isTug);show('guest-bingo',isBingo);show('guest-generic',!isRps&&!isSw&&!isQuiz&&!isTug&&!isBingo);
       if(isRps)await refreshRps();else rps=null;
       if(isSw)await refreshSw();else sw=null;
       if(isQuiz)await refreshQuiz();else quiz=null;
       if(isTug)await refreshTug();else tug=null;
-    }else {rps=null;sw=null;quiz=null;tug=null;}
+      if(isBingo)await refreshBingo();else bingo=null;
+    }else {rps=null;sw=null;quiz=null;tug=null;bingo=null;}
     if(ended)setText('guest-end-message',data.display_message||'행사가 종료되었습니다.');
   }catch(err){notice('대기실 업데이트 실패: '+failText(err),'error');}
 }
@@ -379,6 +383,80 @@ function renderTug(){
   setText('tug-player-message','팀원별 길이와 순위를 확인하세요.');
  }else setText('tug-player-message',tugStartLeft()>0?'팀원과 함께 시작 카운트다운을 기다려 주세요.':tugEndLeft()>0?'흰색 줄을 최대한 많이 터치하세요!':'게임 종료 · 마지막 기록을 서버에 전송하고 있습니다.');
  renderTugClock();
+}
+
+
+// 12단계 빙고: 숫자 선택을 서버에서 확인하며 참가자별 고유 판은 자신에게만 반환됩니다.
+async function refreshBingo(){
+ if(!me||bingoLoading)return;bingoLoading=true;
+ try{
+  const d=await rpc('party_bingo_player_state',{p_join_code:joinCode});
+  if(!d){bingo=null;return;}
+  bingo=d;bingoFetchAt=performance.now();renderBingo();
+ }catch(e){setText('bingo-player-feedback','빙고 연결 오류: '+failText(e));}
+ finally{bingoLoading=false;}
+}
+function bingoTimeLeft(){return bingo?Math.max(0,Number(bingo.turn_seconds_left||0)*1000-(performance.now()-bingoFetchAt)):0;}
+function renderBingoClock(){
+ if(!bingo||bingo.status==='finished')return;
+ if(bingo.my_turn){
+   setText('bingo-player-turn',`✨ 내 차례입니다! 남은 ${Math.ceil(bingoTimeLeft()/1000)}초`);
+   const locked=bingoTimeLeft()<=0||bingoBusy;
+   document.querySelectorAll('[data-bingo-number]').forEach(b=>{
+     b.disabled=locked||b.dataset.bingoCalled==='true';
+   });
+ }
+}
+function renderBingo(){
+ if(!bingo||!Array.isArray(bingo.board))return;
+ const finished=bingo.status==='finished',mine=bingo.my_turn&&!finished,claimed=bingo.claimed_rank!=null;
+ setText('bingo-player-turn',finished?'🏆 경기 종료! 1·2·3위가 확정됐습니다.':
+   claimed?'빙고 접수가 완료됐습니다. 다른 참가자의 경기가 진행 중입니다.':
+   mine?'✨ 내 차례입니다! 번호를 선택하세요.':
+   bingo.turn_nickname?`${bingo.turn_nickname}님이 번호를 선택합니다.`:'모든 숫자가 공개됐습니다. 빙고 완성을 확인하세요.');
+ const grid=$('bingo-player-grid');grid.replaceChildren();
+ grid.classList.toggle('bingo-your-turn',mine&&bingoTimeLeft()>0);
+ const called=new Set(bingo.called_numbers||[]);
+ (bingo.board||[]).forEach(n=>{
+   const selected=called.has(n),b=node('button','bingo-cell'+(selected?' is-called':''),String(n));
+   b.type='button';b.dataset.bingoNumber=String(n);b.dataset.bingoCalled=selected?'true':'false';
+   b.disabled=!mine||selected||bingoBusy||bingoTimeLeft()<=0;
+   b.setAttribute('aria-label',`${n}번 ${selected?'선택됨':'선택되지 않음'}`);
+   if(selected)b.append(node('span','bingo-cross','×'));
+   else if(mine)b.addEventListener('click',()=>chooseBingo(n));
+   grid.append(b);
+ });
+ setText('bingo-player-lines',`완성 ${bingo.completed_lines}줄 (빙고 기준 5줄)${bingo.completed_lines>=5?' · 빙고 가능!':''}`);
+ setText('bingo-player-count',`선택된 숫자 ${bingo.called_count}/25`);
+ const canClaim=bingo.can_claim&&!bingoBusy&&!finished;
+ show('bingo-claim',canClaim);$('bingo-claim').disabled=!canClaim;
+ const result=$('bingo-player-result');result.replaceChildren();show('bingo-player-result',finished||claimed);
+ if(claimed)result.append(node('strong','',`🎉 빙고 ${bingo.claimed_rank}위 접수 성공!`));
+ if(finished){
+   const heading=node('h3','','🏆 최종 수상자');result.append(heading);
+   (bingo.winners||[]).forEach(w=>result.append(node('div','sw-rank-line',`${w.rank}위 · ${w.nickname}`)));
+   if(!claimed)result.append(node('p','help','상위 3명의 빙고 접수가 완료되어 경기가 종료됐습니다.'));
+ }
+ setText('bingo-player-help',finished?'모든 참가자의 경기가 종료됐습니다.':claimed?'번호 선택과 빙고 접수가 잠겼습니다.':mine?'깜빡이는 빙고판에서 아직 X가 없는 숫자를 눌러 주세요.':`숫자는 모든 참가자의 빙고판에서 함께 X 표시됩니다. ${bingo.winner_count}/3명 수상 접수`);
+ renderBingoClock();
+}
+async function chooseBingo(n){
+ if(!bingo||!bingo.my_turn||bingo.status!=='collecting'||bingoBusy)return;
+ bingoBusy=true;renderBingo();setText('bingo-player-feedback',`${n}번을 선택 중…`);
+ try{
+   await rpc('party_bingo_choose',{p_round_id:bingo.round_id,p_number:n});
+   setText('bingo-player-feedback',`${n}번이 모든 참가자에게 공개됐습니다.`);await refreshBingo();
+ }catch(e){setText('bingo-player-feedback','번호 선택 오류: '+failText(e));await refreshBingo();}
+ finally{bingoBusy=false;renderBingo();}
+}
+async function claimBingo(){
+ if(!bingo||!bingo.can_claim||bingo.status!=='collecting'||bingoBusy)return;
+ bingoBusy=true;renderBingo();setText('bingo-player-feedback','빙고 순위를 서버에서 확정 중…');
+ try{
+   const r=await rpc('party_bingo_claim',{p_round_id:bingo.round_id});
+   setText('bingo-player-feedback',`빙고 접수 성공! 서버 확정 ${r.rank}위`);await refreshBingo();
+ }catch(e){setText('bingo-player-feedback','빙고 접수 실패: '+failText(e));await refreshBingo();}
+ finally{bingoBusy=false;renderBingo();}
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

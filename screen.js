@@ -6,6 +6,7 @@ const HAND=['✌️ 가위','✊ 바위','✋ 보'];
 let client,code='',timer=null,rpsTimer=null,previousNames=[],activeRps=false,rps=null,fetchAt=0,loadingRps=false,lastPendingKey='';
 let activeSw=false,sw=null,loadingSw=false,lastSwPendingKey='';
 let activeTug=false,tug=null,tugFetchAt=0,loadingTug=false;
+let activeBingo=false,bingo=null,bingoLoading=false;
 async function initialize(){
   client=W.createClient();if(!client)return;
   $('screen-code-form').addEventListener('submit',e=>{
@@ -22,7 +23,7 @@ async function initialize(){
 function start(){
   if(timer)clearInterval(timer);if(rpsTimer)clearInterval(rpsTimer);
   void refresh();timer=setInterval(refresh,2000);
-  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();if(activeQuiz)void refreshQuiz();if(activeTug)void refreshTug();renderQuizClock();renderTugClock();},1500);
+  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();if(activeQuiz)void refreshQuiz();if(activeTug)void refreshTug();if(activeBingo)void refreshBingo();renderQuizClock();renderTugClock();},1500);
 }
 function renderArrivals(names){
   const wrap=$('screen-arrivals');
@@ -51,6 +52,7 @@ async function refresh(){
     activeSw=playing&&data.game_key==='stopwatch';
     activeQuiz=playing&&data.game_key==='quiz';
     activeTug=playing&&data.game_key==='tug';
+    activeBingo=playing&&data.game_key==='bingo';
     show('screen-waiting',!ended&&!playing);show('screen-game',playing);show('screen-ended',ended);
     setText('screen-phase',ended?'행사 종료':playing?'진행 중':'입장 중');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
@@ -59,12 +61,13 @@ async function refresh(){
       setText('screen-game-title',data.game_title);
       setText('screen-game-count',data.participant_count??names.length);
       setText('screen-game-phase',data.game_phase==='results'?'결과 발표':'선택 중');
-      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-tug',activeTug);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz&&!activeTug);
+      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-tug',activeTug);show('screen-bingo',activeBingo);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz&&!activeTug&&!activeBingo);
       if(activeRps)await refreshRps();else rps=null;
       if(activeSw)await refreshSw();else sw=null;
       if(activeQuiz)await refreshQuiz();else quiz=null;
       if(activeTug)await refreshTug();else tug=null;
-    }else {rps=null;sw=null;quiz=null;tug=null;activeSw=false;activeQuiz=false;activeTug=false;}
+      if(activeBingo)await refreshBingo();else bingo=null;
+    }else {rps=null;sw=null;quiz=null;tug=null;activeSw=false;activeQuiz=false;activeTug=false;activeBingo=false;}
     if(ended){setText('screen-ended-title',data.title);setText('screen-ended-message',data.display_message||'함께해 주셔서 감사합니다!');}
   }catch(err){show('screen-message',true);setText('screen-message','연결 오류: '+failText(err));}
 }
@@ -252,6 +255,42 @@ function renderTug(){
   });
  }
  renderTugClock();
+}
+
+
+// 12단계 빙고 PC 중계: 단일 공개 1~25 숫자판. 개인별 무작위 판은 공개하지 않습니다.
+async function refreshBingo(){
+ if(!activeBingo||!code||bingoLoading)return;bingoLoading=true;
+ try{
+   const {data,error}=await client.rpc('party_bingo_public_state',{p_join_code:code});
+   if(error)throw error;if(!data||!activeBingo)return;
+   bingo=data;renderBingo();
+ }catch(e){setText('screen-message','빙고 중계 오류: '+failText(e));}
+ finally{bingoLoading=false;}
+}
+function renderBingo(){
+ if(!bingo)return;
+ const called=new Set(bingo.called_numbers||[]);
+ const grid=$('screen-bingo-grid');grid.replaceChildren();
+ for(let n=1;n<=25;n++){
+   const cell=node('div','bingo-cell'+(called.has(n)?' is-called':''),String(n));
+   if(called.has(n))cell.append(node('span','bingo-cross','×'));
+   if(n===bingo.last_number)cell.classList.add('is-latest');
+   grid.append(cell);
+ }
+ const finished=bingo.status==='finished';
+ setText('screen-bingo-turn',finished?'🎉 최종 3명의 빙고가 확정됐습니다!':bingo.turn_nickname?`${bingo.turn_nickname}님의 숫자 선택 차례`:'모든 숫자 공개 · 빙고 버튼 접수 대기 중');
+ setText('screen-bingo-progress',`선택된 숫자 ${bingo.called_count}/25 · 수상 접수 ${bingo.winner_count}/3명`);
+ show('screen-bingo-results',finished);
+ if(finished){
+   const wrap=$('screen-bingo-podium');wrap.replaceChildren();
+   (bingo.winners||[]).forEach(w=>{
+     const card=node('div',`quiz-podium-item quiz-podium-${w.rank}`);
+     card.append(node('span','quiz-podium-rank',`${w.rank}위`));
+     card.append(node('strong','quiz-podium-name',w.nickname));
+     wrap.append(card);
+   });
+ }
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

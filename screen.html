@@ -2,10 +2,10 @@
 <html lang="ko"><head>
 <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#111a35" name="theme-color"/><title>행사장 중계 | WONHO PLAY</title>
-<link href="style.css?v=11" rel="stylesheet"/>
+<link href="style.css?v=12" rel="stylesheet"/>
 <script defer="" src="config.js"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer="" src="app.js?v=11"></script><script defer="" src="screen.js?v=11"></script></head>
+<script defer="" src="app.js?v=12"></script><script defer="" src="screen.js?v=12"></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -73,6 +73,16 @@
 <div class="sw-ranking" id="screen-quiz-leaders"></div>
 <div class="quiz-podium" id="screen-quiz-podium" hidden aria-label="최종 1, 2, 3위 점수"></div>
 </div>
+</div>
+<div id="screen-bingo" class="screen-bingo" hidden>
+  <p class="rps-kicker">🎯 빙고 · 먼저 5줄을 완성하고 빙고 버튼을 누르세요!</p>
+  <p id="screen-bingo-turn" class="screen-bingo-turn">첫 숫자를 기다립니다…</p>
+  <div id="screen-bingo-grid" class="bingo-grid bingo-grid-screen" aria-label="1~25 선택 현황"></div>
+  <p id="screen-bingo-progress" class="screen-subtitle">선택된 숫자 0 / 25 · 수상자 0 / 3명</p>
+  <div id="screen-bingo-results" hidden>
+    <h2 class="screen-sw-emblem">🏆 빙고 최종 1·2·3위</h2>
+    <div id="screen-bingo-podium" class="quiz-podium"></div>
+  </div>
 </div>
 <div id="screen-tug" class="screen-tug" hidden>
  <p id="screen-tug-mode" class="rps-kicker">팀 줄다리기 · 연습 7초</p>

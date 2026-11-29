@@ -4,17 +4,17 @@
 const W=window.WONHO,{ $,setText,show,node,storage,failText,notice }=W;
 const GAMES=[
   {key:'rps',name:'가위바위보',icon:'✊',desc:'연습 → 본게임 → 최종 3명'},
-  {key:'stopwatch',name:'시간을 잡아라',icon:'⏱️',desc:'10초 맞히기 · 연습 + 본게임 상위 3명'},
-  {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'OX·4지선다 · 연습 + 본게임 100점/정답'},
+  {key:'stopwatch',name:'시간을 잡아라',icon:'⏱️',desc:'7초 연습 · 10초 본게임 · 상위 3명'},
+  {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'OX·4지선다 · 속도에 따른 차등 점수'},
   {key:'tug',name:'줄다리기',icon:'💪',desc:'3인 중심 팀전 · 7초 연습 + 10초 본게임'},
-  {key:'bingo',name:'빙고',icon:'🎯',desc:'다음 단계 개발'},
+  {key:'bingo',name:'빙고',icon:'🎯',desc:'5×5 · 5줄 완성 · 선착순 3명'},
   {key:'raffle',name:'경품 추첨',icon:'🎁',desc:'다음 단계 개발'}
 ];
 const findGame=k=>GAMES.find(g=>g.key===k);
 const PHASE={waiting:'게임 대기',collecting:'선택 중',results:'결과 공개',closed:'종료'};
 const EVENT={waiting:'행사 준비',running:'행사 진행',ended:'행사 종료'};
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
-let client,event=null,chosen=null,rps=null,rpsFetchAt=0,sw=null,swFetchAt=0,tug=null,tugFetchAt=0,busy=false,refreshTimer=null,clockTimer=null,eventChannel=null,participantsChannel=null,lastRosterKey='';
+let client,event=null,chosen=null,rps=null,rpsFetchAt=0,sw=null,swFetchAt=0,tug=null,tugFetchAt=0,bingo=null,bingoFetchAt=0,busy=false,refreshTimer=null,clockTimer=null,eventChannel=null,participantsChannel=null,lastRosterKey='';
 const message=t=>setText('game-action-message',t);
 function dispose(){
   if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
@@ -33,7 +33,7 @@ async function login(e){
     $('admin-password').value='';setText('login-message','');await openDashboard();
   }catch(err){setText('login-message',failText(err));}finally{busy=false;}
 }
-async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;quiz=null;tug=null;tug=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
+async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;quiz=null;tug=null;bingo=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
 async function openDashboard(){
   show('admin-login-panel',false);show('admin-dashboard',true);
   notice('사회자 로그인 완료. 행사를 만들거나 선택해 주세요.','success');
@@ -57,7 +57,7 @@ async function createEvent(){
   }catch(err){setText('event-action-message','행사 생성 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function selectEvent(id){
-  dispose();event=null;chosen=null;rps=null;sw=null;quiz=null;tug=null;quizPack=null;lastRosterKey='';
+  dispose();event=null;chosen=null;rps=null;sw=null;quiz=null;tug=null;bingo=null;quizPack=null;lastRosterKey='';
   if(!id){show('event-information',false);show('game-admin-section',false);return;}
   const {data,error}=await client.from('party_events').select('id,title,join_code,status,current_game,game_phase,updated_at').eq('id',id).single();
   if(error){setText('event-action-message','행사 조회 오류: '+failText(error));return;}
@@ -69,11 +69,11 @@ async function selectEvent(id){
   $('participant-url').value=participantUrl.href;
   const screenUrl=new URL('screen.html',document.baseURI);screenUrl.searchParams.set('code',data.join_code);
   $('open-screen').href=screenUrl.href;
-  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw(),refreshQuiz(),refreshQuizPack(),refreshTug()]);
+  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw(),refreshQuiz(),refreshQuizPack(),refreshTug(),refreshBingo()]);
   const activeId=id;
   eventChannel=client.channel('admin-event-8-'+id).on('postgres_changes',
     {event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+id},()=>{
-      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw(),refreshQuiz(),refreshTug()]));
+      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw(),refreshQuiz(),refreshTug(),refreshBingo()]));
     }).subscribe();
   participantsChannel=client.channel('admin-arrivals-8-'+id).on('postgres_changes',
     {event:'INSERT',schema:'public',table:'party_participants',filter:'event_id=eq.'+id},()=>{
@@ -82,8 +82,9 @@ async function selectEvent(id){
   refreshTimer=setInterval(async()=>{
     if(event?.id!==activeId)return;
     await Promise.all([refreshEvent(),refreshRoster()]);
+    if(event?.current_game==='bingo')await refreshBingo();
   },2500);
-  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();renderQuizClock();renderTugClock();},120);
+  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();renderQuizClock();renderTugClock();renderBingoClock();},120);
 }
 async function refreshEvent(){
   if(!event)return;
@@ -319,7 +320,7 @@ async function quizNext(){await runQuiz('party_quiz_next','다음 문제가 공�
 
 
 // 11단계 팀 줄다리기 · 관리자 제어
-let tugLoading=false;
+let tugLoading=false,tugAutoRevealedRound='';
 async function refreshTug(){
  if(!event||event.current_game!=='tug'||!['collecting','results'].includes(event.game_phase)){
   tug=null;renderTug();return;
@@ -339,6 +340,11 @@ function renderTugClock(){
  setText('tug-admin-clock',s);
  const can=tug.status==='collecting'&&(!!tug.can_reveal||end<=-3000);
  show('tug-reveal',can);$('tug-reveal').disabled=busy||!can;
+ // 카운트다운 종료 + 3초 수신 유예 후 사회자 화면에서 자동 결과 공개.
+ // 관리자 화면이 닫혀 있으면 아래 수동 공개 버튼으로 마무리할 수 있습니다.
+ if(tug.status==='collecting'&&end<=-3500&&tug.can_reveal&&!busy&&tugAutoRevealedRound!==tug.round_id){
+   tugAutoRevealedRound=tug.round_id;void runTug('party_tug_reveal','제한시간 종료 · 팀 결과 자동 공개 완료');
+ }
 }
 function renderTug(){
  const chosenTug=chosen==='tug';show('tug-admin-panel',chosenTug);if(!chosenTug)return;
@@ -377,6 +383,71 @@ async function tugPractice(){
 async function tugReveal(){await runTug('party_tug_reveal','줄다리기 팀 결과를 공개했습니다.');}
 async function tugMain(){await runTug('party_tug_begin_main','본게임 팀을 새로 편성했습니다. 3·2·1·GO 후 10초 동안 진행합니다.');}
 
+
+// 12단계 5×5 빙고: 서버가 순위를 직렬화하고, 관리자 화면은 시간초과 자동 진행을 담당합니다.
+let bingoLoading=false,bingoTimeoutPending=false,bingoTimeoutAttemptKey='';
+async function refreshBingo(){
+ if(!event||event.current_game!=='bingo'||!['collecting','results'].includes(event.game_phase)){
+   bingo=null;renderBingo();return;
+ }
+ if(bingoLoading)return;bingoLoading=true;const id=event.id;
+ try{
+   const d=await rpc('party_bingo_admin_state',{p_event_id:id});
+   if(event?.id===id&&event.current_game==='bingo'){
+     bingo=d;bingoFetchAt=performance.now();renderBingo();
+   }
+ }catch(e){message('빙고 상태 조회 오류: '+failText(e));}
+ finally{bingoLoading=false;}
+}
+function bingoTimeLeft(){return bingo?Math.max(0,Number(bingo.turn_seconds_left||0)*1000-(performance.now()-bingoFetchAt)):0;}
+function renderBingoClock(){
+ if(!bingo||bingo.status!=='collecting')return;
+ const left=bingoTimeLeft();
+ setText('bingo-admin-turn',bingo.has_turn?`현재 차례: ${bingo.turn_nickname||'—'} · ${Math.ceil(left/1000)}초 남음`:'숫자 25개 선택 완료. 빙고 수상 3명을 기다립니다.');
+ const can=!!bingo.has_turn&&left<=0;
+ show('bingo-timeout',can);$('bingo-timeout').disabled=busy||bingoTimeoutPending||!can;
+ const attemptKey=bingo.round_id+':'+bingo.called_count+':'+bingo.turn_nickname;
+ if(can&&!busy&&!bingoTimeoutPending&&bingoTimeoutAttemptKey!==attemptKey){
+   bingoTimeoutAttemptKey=attemptKey;void bingoTimeout(true);
+ }
+}
+function renderBingo(){
+ const active=chosen==='bingo';show('bingo-admin-panel',active);if(!active)return;
+ $('bingo-start').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting';
+ const state=event?.current_game==='bingo'&&['collecting','results'].includes(event.game_phase)?bingo:null;
+ show('bingo-admin-state',!!state);
+ if(!state)return;
+ setText('bingo-admin-unique',`${state.players}명 / ${state.unique_boards}장`);
+ setText('bingo-admin-count',`${state.called_count} / 25`);
+ setText('bingo-admin-winner-count',`${state.winner_count} / 3명`);
+ const wrap=$('bingo-admin-results');wrap.replaceChildren();show('bingo-admin-results',state.status==='finished');
+ if(state.status==='finished'){
+   (state.winners||[]).forEach(w=>wrap.append(node('div','sw-rank-line',`${w.rank}위 · ${w.nickname}`)));
+   setText('bingo-admin-turn','🏆 3명 수상 확정 · 전체 경기 종료');
+ }else renderBingoClock();
+}
+async function bingoStart(){
+ if(!event||busy||event.status==='ended'||event.game_phase==='collecting')return;
+ if(event.current_game==='bingo'&&!confirm('새 빙고 게임을 시작할까요? 모두에게 새로운 고유 빙고판을 배정합니다.'))return;
+ busy=true;render();
+ try{
+   const d=await rpc('party_bingo_begin',{p_event_id:event.id});
+   bingoTimeoutAttemptKey='';await refreshEvent();await refreshBingo();
+   message(`🎯 본게임 시작! ${d.participants}명에게 서로 다른 ${d.unique_boards}개 빙고판을 배정했습니다.`);
+ }catch(e){message('빙고 시작 오류: '+failText(e));}
+ finally{busy=false;render();}
+}
+async function bingoTimeout(automatic=false){
+ if(!event||bingoTimeoutPending||busy||!bingo||bingo.status!=='collecting')return;
+ bingoTimeoutPending=true;try{
+   const d=await rpc('party_bingo_skip_timeout',{p_event_id:event.id});
+   await refreshBingo();if(!automatic)message(`선택 시간이 끝나 ${d.number}번을 자동 공개했습니다.`);
+ }catch(e){
+   // 선택자가 마감 직전에 번호를 제출했다면 400 에러가 나올 수 있으므로 상태 재조회.
+   if(!automatic)message('자동 진행 확인: '+failText(e));await refreshBingo();
+ }finally{bingoTimeoutPending=false;}
+}
+
 function render(){
   if(!event)return;
   const cards=$('admin-games');cards.replaceChildren();
@@ -390,7 +461,7 @@ function render(){
   setText('current-game-label',findGame(chosen)?.name||'미선택');
   setText('current-event-status',EVENT[event.status]||event.status);
   setText('current-game-phase',PHASE[event.game_phase]||event.game_phase);
-  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch'&&chosen!=='quiz'&&chosen!=='tug');
+  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch'&&chosen!=='quiz'&&chosen!=='tug'&&chosen!=='bingo');
   $('start-game').disabled=event.status==='ended'||!chosen||busy||event.game_phase==='collecting';
   $('show-results').disabled=event.status==='ended'||event.game_phase!=='collecting'||busy;
   $('reset-game').disabled=event.status==='ended'||busy;
@@ -399,6 +470,7 @@ function render(){
   renderSw();
   renderQuiz();
   renderTug();
+  renderBingo();
 }
 function choose(key){
   if(!event||event.status==='ended'||busy)return;
@@ -435,6 +507,7 @@ async function startGame(){
   if(chosen==='stopwatch'){await swPractice();return;}
   if(chosen==='quiz'){await quizPractice();return;}
   if(chosen==='tug'){await tugPractice();return;}
+  if(chosen==='bingo'){await bingoStart();return;}
   if(event.game_phase==='collecting')return;
   // 아직 실제 플레이를 구현하지 않은 게임을 선택한 경우 안내합니다.
   message(`${findGame(chosen).name}은 아직 준비 중입니다. 이 게임의 연습/본게임은 다음 개발 단계에서 구현합니다.`);
@@ -451,7 +524,7 @@ async function resetGame(){
       if(data?.length){const res=await client.from('party_game_runs').update({phase:'closed'}).eq('id',data[0].id);if(res.error)throw res.error;}
     }
     await patch({current_game:null,game_phase:'waiting'},'게임 초기화 완료. 대기실이 다시 표시됩니다.');
-    chosen=null;rps=null;sw=null;quiz=null;
+    chosen=null;rps=null;sw=null;quiz=null;tug=null;bingo=null;
   }catch(err){message('초기화 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function endEvent(){
@@ -460,7 +533,7 @@ async function endEvent(){
   busy=true;render();
   try{
     await patch({status:'ended',current_game:null,game_phase:'closed',display_message:'함께해 주셔서 감사합니다!'},'행사가 종료되었습니다.');
-    rps=null;sw=null;quiz=null;tug=null;
+    rps=null;sw=null;quiz=null;tug=null;bingo=null;
   }catch(err){message('행사 종료 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function initialize(){
@@ -496,6 +569,8 @@ async function initialize(){
   $('tug-practice').addEventListener('click',tugPractice);
   $('tug-reveal').addEventListener('click',tugReveal);
   $('tug-main').addEventListener('click',tugMain);
+  $('bingo-start').addEventListener('click',bingoStart);
+  $('bingo-timeout').addEventListener('click',()=>bingoTimeout(false));
   try{
     const {data,error}=await client.auth.getSession();if(error)throw error;
     if(data.session&&await isAdmin())await openDashboard();

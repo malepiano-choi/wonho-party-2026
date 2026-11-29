@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=11" defer></script>
-  <script src="participant.js?v=11" defer></script>
+  <script src="app.js?v=12" defer></script>
+  <script src="participant.js?v=12" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -93,6 +93,19 @@
     <p class="tug-team-totals" id="tug-my-team-total"></p>
     <p class="tug-team-ranking" id="tug-my-team-rank"></p>
   </div>
+</div>
+<div id="guest-bingo" class="rps-player bingo-player" hidden>
+  <p class="rps-kicker">🎯 5×5 숫자 빙고 · 5줄 완성!</p>
+  <div id="bingo-player-turn" class="bingo-current-turn" role="status">선택자를 기다립니다…</div>
+  <p class="help" id="bingo-player-help">1부터 25까지 참가자마다 다른 빙고판이 제공됩니다.</p>
+  <div id="bingo-player-grid" class="bingo-grid bingo-grid-player" aria-label="내 빙고판"></div>
+  <div class="bingo-progress-row">
+    <strong id="bingo-player-lines">완성 0 / 5줄</strong>
+    <span id="bingo-player-count">선택된 숫자 0/25</span>
+  </div>
+  <button id="bingo-claim" type="button" class="btn btn-primary bingo-claim" hidden disabled>🎉 빙고! 순위 도전</button>
+  <p id="bingo-player-feedback" class="rps-player-message" role="status"></p>
+  <div id="bingo-player-result" class="bingo-player-result" hidden></div>
 </div>
 <div id="guest-quiz" class="rps-player quiz-player" hidden>
  <p id="quiz-player-round" class="rps-kicker">연습 문제</p>

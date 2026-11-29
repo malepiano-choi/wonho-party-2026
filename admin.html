@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>사회자 관리 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=11" defer></script><script src="admin.js?v=11" defer></script></head>
+<script src="app.js?v=12" defer></script><script src="admin.js?v=12" defer></script></head>
 <body data-role="admin"><div class="page-shell">
 <header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label">사회자 모바일</span></header>
 <main class="content-wide">
@@ -102,6 +102,23 @@
  </div>
 </section>
 
+<section id="bingo-admin-panel" class="rps-panel" hidden>
+<h3>🎯 5×5 빙고 · 연습 없이 본게임 1회</h3>
+<p class="help">참가자마다 다른 1~25 숫자 빙고판을 생성합니다. 숫자를 고르는 사람은 15초마다 교체되며 선택이 지연되면 남은 숫자 중 하나를 자동 공개합니다. 5줄을 완성한 참가자 중 서버에 빙고 요청이 먼저 접수된 3명이 수상합니다.</p>
+<div class="action-row">
+ <button id="bingo-start" class="btn btn-primary" type="button">▶ 빙고 본게임 시작</button>
+ <button id="bingo-timeout" class="btn btn-outline" type="button" hidden disabled>⏭️ 미선택 숫자 자동 진행</button>
+</div>
+<div id="bingo-admin-state" class="rps-state-panel" hidden>
+ <div class="rps-status-grid">
+  <div><small>참가 / 고유 빙고판</small><strong id="bingo-admin-unique">—</strong></div>
+  <div><small>선택된 숫자</small><strong id="bingo-admin-count">0 / 25</strong></div>
+  <div><small>수상 접수</small><strong id="bingo-admin-winner-count">0 / 3</strong></div>
+ </div>
+ <p class="help" id="bingo-admin-turn">현재 차례: —</p>
+ <div id="bingo-admin-results" class="sw-ranking" hidden></div>
+</div>
+</section>
 <section id="tug-admin-panel" class="rps-panel" hidden>
 <h3>💪 팀 줄다리기 · 연습 7초 / 본게임 10초</h3>
 <p class="help">연습과 본게임의 팀은 각각 무작위로 새로 편성됩니다. 2인 팀은 터치 합계 × 3 ÷ 2를 소수점 절삭 후 5cm로 환산해 순위를 정합니다.</p>
@@ -122,6 +139,6 @@
 </section>
 <div class="action-row" style="margin-top:16px"><button id="reset-game" type="button" class="btn btn-outline">↻ 게임 초기화</button><button id="end-event" type="button" class="btn btn-danger">행사 전체 종료</button></div>
 <p id="game-action-message" class="feedback" role="status"></p>
-<div class="block-message" style="margin-top:15px">11단계에서는 가위바위보·시간을 잡아라·AI 퀴즈·팀 줄다리기를 진행할 수 있습니다. 빙고와 경품 추첨은 후속 단계에서 제작합니다.</div>
+<div class="block-message" style="margin-top:15px">12단계에서는 가위바위보·시간을 잡아라·AI 퀴즈·팀 줄다리기·빙고를 진행할 수 있습니다. 경품 추첨은 다음 단계에서 제작합니다.</div>
 </section></div></div>
 </main><footer class="footer">WONHO PLAY · 독립 제작 · 관리자 인증은 Supabase에서 검증합니다.</footer></div></body></html>
