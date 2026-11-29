@@ -4,6 +4,6 @@
  * 이 파일은 GitHub Pages에 공개됩니다.
  */
 window.WONHO_CONFIG = {
-  supabaseUrl: 'https://ekllufymmukweatanggl.supabase.co/rest/v1/',
+  supabaseUrl: 'https://ekllufymmukweatanggl.supabase.co',
   supabasePublishableKey: 'sb_publishable_sCjPPSbwrZSuQH05-m_FUQ_ETHOZipx'
 };
