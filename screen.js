@@ -5,6 +5,7 @@ const W=window.WONHO,{ $,setText,show,node,failText,validCode,currentCode }=W;
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
 let client,code='',timer=null,rpsTimer=null,previousNames=[],activeRps=false,rps=null,fetchAt=0,loadingRps=false,lastPendingKey='';
 let activeSw=false,sw=null,loadingSw=false,lastSwPendingKey='';
+let activeTug=false,tug=null,tugFetchAt=0,loadingTug=false;
 async function initialize(){
   client=W.createClient();if(!client)return;
   $('screen-code-form').addEventListener('submit',e=>{
@@ -21,7 +22,7 @@ async function initialize(){
 function start(){
   if(timer)clearInterval(timer);if(rpsTimer)clearInterval(rpsTimer);
   void refresh();timer=setInterval(refresh,2000);
-  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();if(activeQuiz)void refreshQuiz();renderQuizClock();},1500);
+  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();if(activeQuiz)void refreshQuiz();if(activeTug)void refreshTug();renderQuizClock();renderTugClock();},1500);
 }
 function renderArrivals(names){
   const wrap=$('screen-arrivals');
@@ -49,6 +50,7 @@ async function refresh(){
     activeRps=playing&&data.game_key==='rps';
     activeSw=playing&&data.game_key==='stopwatch';
     activeQuiz=playing&&data.game_key==='quiz';
+    activeTug=playing&&data.game_key==='tug';
     show('screen-waiting',!ended&&!playing);show('screen-game',playing);show('screen-ended',ended);
     setText('screen-phase',ended?'행사 종료':playing?'진행 중':'입장 중');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
@@ -57,11 +59,12 @@ async function refresh(){
       setText('screen-game-title',data.game_title);
       setText('screen-game-count',data.participant_count??names.length);
       setText('screen-game-phase',data.game_phase==='results'?'결과 발표':'선택 중');
-      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz);
+      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-tug',activeTug);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz&&!activeTug);
       if(activeRps)await refreshRps();else rps=null;
       if(activeSw)await refreshSw();else sw=null;
       if(activeQuiz)await refreshQuiz();else quiz=null;
-    }else {rps=null;sw=null;quiz=null;activeSw=false;activeQuiz=false;}
+      if(activeTug)await refreshTug();else tug=null;
+    }else {rps=null;sw=null;quiz=null;tug=null;activeSw=false;activeQuiz=false;activeTug=false;}
     if(ended){setText('screen-ended-title',data.title);setText('screen-ended-message',data.display_message||'함께해 주셔서 감사합니다!');}
   }catch(err){show('screen-message',true);setText('screen-message','연결 오류: '+failText(err));}
 }
@@ -208,6 +211,47 @@ function renderQuiz(){
    }
  }
  renderQuizClock();
+}
+
+
+// 11단계 팀 줄다리기 공개 중계
+async function refreshTug(){
+ if(!activeTug||!code||loadingTug)return;loadingTug=true;
+ try{const {data,error}=await client.rpc('party_tug_public_state',{p_join_code:code});
+  if(error)throw error;if(!activeTug||!data)return;
+  tug=data;tugFetchAt=performance.now();renderTug();
+ }catch(err){setText('screen-message','줄다리기 중계 오류: '+failText(err));}
+ finally{loadingTug=false;}
+}
+function tugStartLeft(){return tug?Number(tug.starts_in_ms||0)-(performance.now()-tugFetchAt):0;}
+function tugEndLeft(){return tug?Number(tug.ends_in_ms||0)-(performance.now()-tugFetchAt):0;}
+function renderTugClock(){
+ if(!tug)return;
+ const a=tugStartLeft(),b=tugEndLeft();
+ const v=tug.status==='revealed'?'🏆 결과 발표':a>3000?'준비':a>0?String(Math.max(1,Math.ceil(a/1000))):b>0?a>-650?'GO!':`${(b/1000).toFixed(1)}초`:'종료!';
+ setText('screen-tug-clock',v);
+}
+function renderTug(){
+ if(!tug)return;
+ const practice=tug.mode==='practice';
+ setText('screen-tug-mode',practice?'🎮 7초 연습 줄다리기':'🏆 10초 본게임 줄다리기');
+ const revealed=tug.status==='revealed';
+ show('screen-tug-results',revealed);
+ setText('screen-tug-progress',revealed?'팀원별 길이와 환산 점수를 공개합니다.':`${tug.participants}명이 ${tug.team_count}팀으로 대결 중!`);
+ if(revealed){
+  const wrap=$('screen-tug-top3');wrap.replaceChildren();
+  (tug.top3||[]).forEach(t=>{
+   const card=node('div','tug-rank-card');
+   card.append(node('strong','tug-rank-title',`${t.rank}위 · ${t.team_no}팀 (${t.team_size}명)`));
+   card.append(node('div','tug-rank-score',`${Number(t.scored_cm).toLocaleString('ko-KR')}cm`));
+   const members=node('div','tug-rank-members');
+   (t.members||[]).forEach(m=>members.append(node('span','tug-member-chip',`${m.nickname} ${m.cm.toLocaleString('ko-KR')}cm`)));
+   card.append(members);
+   card.append(node('small','',`실제 합계 ${t.raw_cm}cm${t.adjusted?' · 2인 팀 3인 환산 점수 적용':''}`));
+   wrap.append(card);
+  });
+ }
+ renderTugClock();
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

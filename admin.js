@@ -6,7 +6,7 @@ const GAMES=[
   {key:'rps',name:'가위바위보',icon:'✊',desc:'연습 → 본게임 → 최종 3명'},
   {key:'stopwatch',name:'시간을 잡아라',icon:'⏱️',desc:'10초 맞히기 · 연습 + 본게임 상위 3명'},
   {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'OX·4지선다 · 연습 + 본게임 100점/정답'},
-  {key:'tug',name:'줄다리기',icon:'💪',desc:'다음 단계 개발'},
+  {key:'tug',name:'줄다리기',icon:'💪',desc:'3인 중심 팀전 · 7초 연습 + 10초 본게임'},
   {key:'bingo',name:'빙고',icon:'🎯',desc:'다음 단계 개발'},
   {key:'raffle',name:'경품 추첨',icon:'🎁',desc:'다음 단계 개발'}
 ];
@@ -14,7 +14,7 @@ const findGame=k=>GAMES.find(g=>g.key===k);
 const PHASE={waiting:'게임 대기',collecting:'선택 중',results:'결과 공개',closed:'종료'};
 const EVENT={waiting:'행사 준비',running:'행사 진행',ended:'행사 종료'};
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
-let client,event=null,chosen=null,rps=null,rpsFetchAt=0,sw=null,swFetchAt=0,busy=false,refreshTimer=null,clockTimer=null,eventChannel=null,participantsChannel=null,lastRosterKey='';
+let client,event=null,chosen=null,rps=null,rpsFetchAt=0,sw=null,swFetchAt=0,tug=null,tugFetchAt=0,busy=false,refreshTimer=null,clockTimer=null,eventChannel=null,participantsChannel=null,lastRosterKey='';
 const message=t=>setText('game-action-message',t);
 function dispose(){
   if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
@@ -33,7 +33,7 @@ async function login(e){
     $('admin-password').value='';setText('login-message','');await openDashboard();
   }catch(err){setText('login-message',failText(err));}finally{busy=false;}
 }
-async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;quiz=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
+async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;quiz=null;tug=null;tug=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
 async function openDashboard(){
   show('admin-login-panel',false);show('admin-dashboard',true);
   notice('사회자 로그인 완료. 행사를 만들거나 선택해 주세요.','success');
@@ -57,7 +57,7 @@ async function createEvent(){
   }catch(err){setText('event-action-message','행사 생성 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function selectEvent(id){
-  dispose();event=null;chosen=null;rps=null;sw=null;quiz=null;quizPack=null;lastRosterKey='';
+  dispose();event=null;chosen=null;rps=null;sw=null;quiz=null;tug=null;quizPack=null;lastRosterKey='';
   if(!id){show('event-information',false);show('game-admin-section',false);return;}
   const {data,error}=await client.from('party_events').select('id,title,join_code,status,current_game,game_phase,updated_at').eq('id',id).single();
   if(error){setText('event-action-message','행사 조회 오류: '+failText(error));return;}
@@ -69,11 +69,11 @@ async function selectEvent(id){
   $('participant-url').value=participantUrl.href;
   const screenUrl=new URL('screen.html',document.baseURI);screenUrl.searchParams.set('code',data.join_code);
   $('open-screen').href=screenUrl.href;
-  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw(),refreshQuiz(),refreshQuizPack()]);
+  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw(),refreshQuiz(),refreshQuizPack(),refreshTug()]);
   const activeId=id;
   eventChannel=client.channel('admin-event-8-'+id).on('postgres_changes',
     {event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+id},()=>{
-      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw(),refreshQuiz()]));
+      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw(),refreshQuiz(),refreshTug()]));
     }).subscribe();
   participantsChannel=client.channel('admin-arrivals-8-'+id).on('postgres_changes',
     {event:'INSERT',schema:'public',table:'party_participants',filter:'event_id=eq.'+id},()=>{
@@ -83,7 +83,7 @@ async function selectEvent(id){
     if(event?.id!==activeId)return;
     await Promise.all([refreshEvent(),refreshRoster()]);
   },2500);
-  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();renderQuizClock();},120);
+  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();renderQuizClock();renderTugClock();},120);
 }
 async function refreshEvent(){
   if(!event)return;
@@ -317,6 +317,66 @@ async function quizPractice(){
 async function quizReveal(){await runQuiz('party_quiz_reveal','정답과 해설을 공개했습니다.');}
 async function quizNext(){await runQuiz('party_quiz_next','다음 문제가 공개됐습니다.');}
 
+
+// 11단계 팀 줄다리기 · 관리자 제어
+let tugLoading=false;
+async function refreshTug(){
+ if(!event||event.current_game!=='tug'||!['collecting','results'].includes(event.game_phase)){
+  tug=null;renderTug();return;
+ }
+ if(tugLoading)return;tugLoading=true;const id=event.id;
+ try{const d=await rpc('party_tug_admin_state',{p_event_id:id});
+  if(event?.id===id&&event.current_game==='tug'){tug=d;tugFetchAt=performance.now();renderTug();}
+ }catch(e){message('줄다리기 상태 오류: '+failText(e));}
+ finally{tugLoading=false;}
+}
+function tugStartMs(){return tug?Number(tug.starts_in_ms||0)-(performance.now()-tugFetchAt):0;}
+function tugEndMs(){return tug?Number(tug.ends_in_ms||0)-(performance.now()-tugFetchAt):0;}
+function renderTugClock(){
+ if(!tug)return;
+ const start=tugStartMs(),end=tugEndMs();
+ const s=tug.status==='revealed'?'결과 공개됨':start>3000?'준비':start>0?`시작 ${Math.ceil(start/1000)}초 전`:end>0?`${(end/1000).toFixed(1)}초`:'제출 정리 중';
+ setText('tug-admin-clock',s);
+ const can=tug.status==='collecting'&&(!!tug.can_reveal||end<=-3000);
+ show('tug-reveal',can);$('tug-reveal').disabled=busy||!can;
+}
+function renderTug(){
+ const chosenTug=chosen==='tug';show('tug-admin-panel',chosenTug);if(!chosenTug)return;
+ $('tug-practice').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting';
+ const active=event?.current_game==='tug'&&['collecting','results'].includes(event.game_phase)?tug:null;
+ show('tug-admin-state',!!active);
+ $('tug-main').disabled=busy||!active||active.status!=='revealed'||active.mode!=='practice';
+ if(!active)return;
+ setText('tug-admin-mode',active.mode==='practice'?'연습 7초':'본게임 10초');
+ setText('tug-admin-teams',`${active.team_count}팀 / ${active.participants}명`);
+ setText('tug-admin-progress',active.status==='collecting'?`${active.submitted}/${active.participants}명이 기록을 서버에 전송했습니다. 종료 후 3초간 마지막 기록을 접수합니다.`:'기록 확정! 실제 길이와 순위용 환산 길이를 구분해 표시합니다.');
+ show('tug-admin-results',active.status==='revealed');
+ const wrap=$('tug-admin-results');wrap.replaceChildren();
+ if(active.status==='revealed'){
+  (active.results||[]).slice(0,3).forEach(t=>{
+   const card=node('div','tug-rank-card');
+   card.append(node('strong','',`${t.rank}위 · ${t.team_no}팀 · ${t.scored_cm.toLocaleString()}cm${t.adjusted?' (2인 환산)':''}`));
+   card.append(node('p','',`${t.members.map(m=>`${m.nickname} ${m.cm}cm`).join(' · ')}`));
+   card.append(node('small','',`실제 합계 ${t.raw_cm}cm · 순위용 ${t.scored_cm}cm`));
+   wrap.append(card);
+  });
+ }
+ renderTugClock();
+}
+async function runTug(fn,msg){
+ if(!event||busy)return;busy=true;render();
+ try{await rpc(fn,{p_event_id:event.id});await refreshEvent();await refreshTug();message(msg);}
+ catch(err){message('줄다리기 진행 오류: '+failText(err));}
+ finally{busy=false;render();}
+}
+async function tugPractice(){
+ if(event?.game_phase==='collecting'||event?.status==='ended')return;
+ if(event?.current_game==='tug'&&!confirm('새 연습 회차를 시작하고 팀을 다시 편성할까요?'))return;
+ await runTug('party_tug_begin_practice','연습 팀 편성 완료! 3·2·1·GO 후 7초 동안 터치합니다.');
+}
+async function tugReveal(){await runTug('party_tug_reveal','줄다리기 팀 결과를 공개했습니다.');}
+async function tugMain(){await runTug('party_tug_begin_main','본게임 팀을 새로 편성했습니다. 3·2·1·GO 후 10초 동안 진행합니다.');}
+
 function render(){
   if(!event)return;
   const cards=$('admin-games');cards.replaceChildren();
@@ -330,7 +390,7 @@ function render(){
   setText('current-game-label',findGame(chosen)?.name||'미선택');
   setText('current-event-status',EVENT[event.status]||event.status);
   setText('current-game-phase',PHASE[event.game_phase]||event.game_phase);
-  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch'&&chosen!=='quiz');
+  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch'&&chosen!=='quiz'&&chosen!=='tug');
   $('start-game').disabled=event.status==='ended'||!chosen||busy||event.game_phase==='collecting';
   $('show-results').disabled=event.status==='ended'||event.game_phase!=='collecting'||busy;
   $('reset-game').disabled=event.status==='ended'||busy;
@@ -338,6 +398,7 @@ function render(){
   renderRps();
   renderSw();
   renderQuiz();
+  renderTug();
 }
 function choose(key){
   if(!event||event.status==='ended'||busy)return;
@@ -373,6 +434,7 @@ async function startGame(){
   if(chosen==='rps'){await rpsPractice();return;}
   if(chosen==='stopwatch'){await swPractice();return;}
   if(chosen==='quiz'){await quizPractice();return;}
+  if(chosen==='tug'){await tugPractice();return;}
   if(event.game_phase==='collecting')return;
   // 아직 실제 플레이를 구현하지 않은 게임을 선택한 경우 안내합니다.
   message(`${findGame(chosen).name}은 아직 준비 중입니다. 이 게임의 연습/본게임은 다음 개발 단계에서 구현합니다.`);
@@ -398,7 +460,7 @@ async function endEvent(){
   busy=true;render();
   try{
     await patch({status:'ended',current_game:null,game_phase:'closed',display_message:'함께해 주셔서 감사합니다!'},'행사가 종료되었습니다.');
-    rps=null;sw=null;quiz=null;
+    rps=null;sw=null;quiz=null;tug=null;
   }catch(err){message('행사 종료 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function initialize(){
@@ -407,7 +469,8 @@ async function initialize(){
   // 이벤트 선택 처리의 순서와 관계없이 별도로 갱신합니다.
   setInterval(()=>{if(event?.current_game==='rps'&&['collecting','results'].includes(event.game_phase))void refreshRps();
     if(event?.current_game==='stopwatch'&&['collecting','results'].includes(event.game_phase))void refreshSw();
-    if(event?.current_game==='quiz'&&['collecting','results'].includes(event.game_phase))void refreshQuiz();},1200);
+    if(event?.current_game==='quiz'&&['collecting','results'].includes(event.game_phase))void refreshQuiz();
+    if(event?.current_game==='tug'&&['collecting','results'].includes(event.game_phase))void refreshTug();},1200);
   $('admin-login-form').addEventListener('submit',login);
   $('admin-logout').addEventListener('click',logout);
   $('create-event').addEventListener('click',createEvent);
@@ -430,6 +493,9 @@ async function initialize(){
   $('quiz-practice').addEventListener('click',quizPractice);
   $('quiz-reveal').addEventListener('click',quizReveal);
   $('quiz-next').addEventListener('click',quizNext);
+  $('tug-practice').addEventListener('click',tugPractice);
+  $('tug-reveal').addEventListener('click',tugReveal);
+  $('tug-main').addEventListener('click',tugMain);
   try{
     const {data,error}=await client.auth.getSession();if(error)throw error;
     if(data.session&&await isAdmin())await openDashboard();

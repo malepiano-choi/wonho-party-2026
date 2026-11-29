@@ -2,10 +2,10 @@
 <html lang="ko"><head>
 <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#111a35" name="theme-color"/><title>행사장 중계 | WONHO PLAY</title>
-<link href="style.css?v=10" rel="stylesheet"/>
+<link href="style.css?v=11" rel="stylesheet"/>
 <script defer="" src="config.js"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer="" src="app.js?v=10"></script><script defer="" src="screen.js?v=10"></script></head>
+<script defer="" src="app.js?v=11"></script><script defer="" src="screen.js?v=11"></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -73,6 +73,15 @@
 <div class="sw-ranking" id="screen-quiz-leaders"></div>
 <div class="quiz-podium" id="screen-quiz-podium" hidden aria-label="최종 1, 2, 3위 점수"></div>
 </div>
+</div>
+<div id="screen-tug" class="screen-tug" hidden>
+ <p id="screen-tug-mode" class="rps-kicker">팀 줄다리기 · 연습 7초</p>
+ <div class="screen-rps-countdown" id="screen-tug-clock">3</div>
+ <p class="screen-subtitle" id="screen-tug-progress">팀이 편성되고 있습니다.</p>
+ <div id="screen-tug-results" hidden>
+  <h2 class="screen-sw-emblem">🏆 가장 멀리 당긴 상위 3팀</h2>
+  <div id="screen-tug-top3" class="tug-rank-list screen-tug-ranks"></div>
+ </div>
 </div>
 </div>
 <div hidden="" id="screen-ended"><p class="screen-eyebrow">THANK YOU</p>

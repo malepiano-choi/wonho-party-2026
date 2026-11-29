@@ -138,3 +138,21 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 .quiz-podium-name{font-size:clamp(16px,2.5vw,29px);font-weight:900;color:#fff}
 .quiz-podium-score{font-size:clamp(24px,3.5vw,43px);font-weight:950;color:var(--mint);font-variant-numeric:tabular-nums}
 @media(max-width:650px){.quiz-podium{gap:7px}.quiz-podium-item{padding:12px 5px;min-height:150px}.quiz-podium-name{font-size:13px}}
+
+/* 11단계 팀 줄다리기 */
+.tug-player{max-width:620px;margin:0 auto}.tug-team-title{font-size:26px;color:#ffe1ad;margin:6px 0 2px}
+.tug-countdown{font-size:clamp(44px,12vw,76px)!important;line-height:1.15;font-weight:900;color:var(--yellow)!important;margin:8px auto!important;font-variant-numeric:tabular-nums}
+.tug-arena{height:clamp(310px,47vh,500px);border-radius:25px;overflow:hidden;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,#283c68,#101832);position:relative}
+.tug-touch{touch-action:none;user-select:none;-webkit-user-select:none;display:block;border:0;position:relative;width:100%;height:100%;background:transparent;color:#fff;overflow:hidden;cursor:pointer}
+.tug-touch:disabled{opacity:1;cursor:default}.tug-rope{position:absolute;top:-8px;left:calc(50% - 12px);height:51%;width:24px;border-radius:14px;background:repeating-linear-gradient(145deg,#fff 0 9px,#dae3ef 9px 13px,#f5f8fb 13px 22px);box-shadow:inset -4px 0 4px #a4b5c9,0 0 16px #c6edff66;transform:translateY(0);transition:transform .07s linear;pointer-events:none;z-index:2}
+.tug-rope-knot{position:absolute;bottom:-20px;left:-8px;width:40px;height:40px;border-radius:50%;background:repeating-linear-gradient(35deg,#fff 0 8px,#d4dce9 8px 15px);box-shadow:0 5px 18px #0007}
+.tug-arena-caption{position:absolute;bottom:18px;left:8%;width:84%;font-size:15px;font-weight:800;z-index:3;background:#0e1832b0;padding:12px;border-radius:12px}
+.tug-personal{margin:16px 0;font-weight:700}.tug-personal strong{font-size:30px;color:var(--yellow);font-variant-numeric:tabular-nums}.tug-personal span{font-size:13px;color:var(--muted)}
+.tug-member-list{display:grid;gap:8px;margin:15px 0}.tug-member-row{padding:12px 9px;background:#243254;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.tug-team-totals{color:#fff5d6!important;font-weight:800;font-size:17px}.tug-team-ranking{font-size:23px!important;color:var(--yellow)!important;font-weight:900}
+.tug-rank-list{display:grid;gap:12px;margin-top:15px}.tug-rank-card{padding:18px;border-radius:17px;background:#263758;border:1px solid #647698;text-align:left;line-height:1.7}
+.tug-rank-card strong{display:block;font-size:19px;color:#ffe3a7}.tug-rank-card p{font-size:13px;margin:5px 0;color:#e2eaff}.tug-rank-card small{color:#b8c8e4}
+.screen-tug{width:min(100%,1100px);margin:auto}.screen-tug-ranks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.screen-tug-ranks .tug-rank-card{padding:22px 14px;text-align:center}
+.tug-rank-score{font-size:clamp(25px,3vw,42px);font-weight:900;color:var(--yellow)}.tug-rank-members{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+.tug-member-chip{padding:7px;border-radius:8px;background:#101a35;color:#eaf1fc;font-size:clamp(12px,1.3vw,16px)}
+@media(max-width:650px){.screen-tug-ranks{grid-template-columns:1fr}.tug-arena{height:45vh}.screen-tug-ranks .tug-rank-card{padding:13px}}

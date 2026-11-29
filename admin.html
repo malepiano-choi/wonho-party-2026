@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>사회자 관리 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=10" defer></script><script src="admin.js?v=10" defer></script></head>
+<script src="app.js?v=11" defer></script><script src="admin.js?v=11" defer></script></head>
 <body data-role="admin"><div class="page-shell">
 <header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label">사회자 모바일</span></header>
 <main class="content-wide">
@@ -102,8 +102,26 @@
  </div>
 </section>
 
+<section id="tug-admin-panel" class="rps-panel" hidden>
+<h3>💪 팀 줄다리기 · 연습 7초 / 본게임 10초</h3>
+<p class="help">연습과 본게임의 팀은 각각 무작위로 새로 편성됩니다. 2인 팀은 터치 합계 × 3 ÷ 2를 소수점 절삭 후 5cm로 환산해 순위를 정합니다.</p>
+<div class="action-row">
+ <button id="tug-practice" class="btn btn-outline" type="button">🎮 7초 연습 시작</button>
+ <button id="tug-reveal" class="btn btn-primary" type="button" disabled hidden>✨ 팀 결과 공개</button>
+ <button id="tug-main" class="btn btn-primary" type="button" disabled>▶ 10초 본게임 시작</button>
+</div>
+<div id="tug-admin-state" class="rps-state-panel" hidden>
+ <div class="rps-status-grid">
+  <div><small>회차</small><strong id="tug-admin-mode">—</strong></div>
+  <div><small>남은 시간</small><strong id="tug-admin-clock">—</strong></div>
+  <div><small>팀 편성</small><strong id="tug-admin-teams">—</strong></div>
+ </div>
+ <p id="tug-admin-progress" class="help"></p>
+ <div id="tug-admin-results" class="tug-rank-list" hidden></div>
+</div>
+</section>
 <div class="action-row" style="margin-top:16px"><button id="reset-game" type="button" class="btn btn-outline">↻ 게임 초기화</button><button id="end-event" type="button" class="btn btn-danger">행사 전체 종료</button></div>
 <p id="game-action-message" class="feedback" role="status"></p>
-<div class="block-message" style="margin-top:15px">10단계에서는 가위바위보·시간을 잡아라·AI 퀴즈를 실제 플레이할 수 있습니다. 나머지 세 게임은 후속 단계에서 제작합니다.</div>
+<div class="block-message" style="margin-top:15px">11단계에서는 가위바위보·시간을 잡아라·AI 퀴즈·팀 줄다리기를 진행할 수 있습니다. 빙고와 경품 추첨은 후속 단계에서 제작합니다.</div>
 </section></div></div>
 </main><footer class="footer">WONHO PLAY · 독립 제작 · 관리자 인증은 Supabase에서 검증합니다.</footer></div></body></html>

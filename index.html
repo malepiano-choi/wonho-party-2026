@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=10" defer></script>
-  <script src="participant.js?v=10" defer></script>
+  <script src="app.js?v=11" defer></script>
+  <script src="participant.js?v=11" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -73,6 +73,26 @@
 <div class="sw-target">내 기록 <strong id="sw-player-result-record">—</strong></div>
 <p id="sw-player-result-info" class="rps-player-outcome"></p>
 </div>
+</div>
+<div id="guest-tug" class="rps-player tug-player" hidden>
+  <p id="tug-player-mode" class="rps-kicker">팀 줄다리기 · 연습 7초</p>
+  <p id="tug-team-title" class="tug-team-title">팀 배정을 기다립니다</p>
+  <p class="help" id="tug-teammates">팀원: —</p>
+  <p class="tug-countdown" id="tug-countdown" aria-live="off">3</p>
+  <div class="tug-arena" id="tug-arena">
+    <button id="tug-touch" class="tug-touch" type="button" aria-label="흰색 줄을 당기세요" disabled>
+      <span class="tug-rope" id="tug-rope"><span class="tug-rope-knot"></span></span>
+      <span class="tug-arena-caption" id="tug-arena-caption">카운트다운 후 여기를 빠르게 터치!</span>
+    </button>
+  </div>
+  <div class="tug-personal">내가 당긴 길이 <strong id="tug-my-cm">0cm</strong> <span id="tug-my-taps">(0회)</span></div>
+  <p class="help" id="tug-player-message" role="status">시작을 기다리는 중입니다.</p>
+  <div id="tug-player-results" hidden>
+    <h3>우리 팀의 줄다리기 결과</h3>
+    <div id="tug-my-team-results" class="tug-member-list"></div>
+    <p class="tug-team-totals" id="tug-my-team-total"></p>
+    <p class="tug-team-ranking" id="tug-my-team-rank"></p>
+  </div>
 </div>
 <div id="guest-quiz" class="rps-player quiz-player" hidden>
  <p id="quiz-player-round" class="rps-kicker">연습 문제</p>
