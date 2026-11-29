@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>행사장 중계 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=7" defer></script><script src="screen.js?v=7" defer></script></head>
+<script src="app.js?v=8" defer></script><script src="screen.js?v=8" defer></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -23,8 +23,23 @@
 <div id="screen-game" hidden>
 <p class="screen-eyebrow">NOW PLAYING</p><div class="screen-icon">✨</div>
 <h1 id="screen-game-title">게임이 시작되었습니다</h1>
-<p class="screen-subtitle">진행자의 안내에 따라 참여해 주세요</p>
-<div class="screen-state-box"><strong id="screen-game-phase">진행 중</strong><p>참가 완료 <span id="screen-game-count">0</span>명</p></div>
+<div id="screen-generic"><p class="screen-subtitle">진행자의 안내에 따라 참여해 주세요</p>
+<div class="screen-state-box"><strong id="screen-game-phase">진행 중</strong><p>참가 완료 <span id="screen-game-count">0</span>명</p></div></div>
+<div id="screen-rps" hidden>
+<p class="rps-kicker" id="screen-rps-round">연습 게임</p>
+<div id="screen-rps-collecting">
+<div class="screen-rps-countdown" id="screen-rps-time">10초</div>
+<div class="rps-progress-track screen-track"><div id="screen-rps-progress" class="rps-progress-fill" style="width:100%"></div></div>
+<p id="screen-rps-message" class="screen-subtitle">참가자가 손을 선택하고 있습니다</p>
+<div id="screen-rps-pending" class="screen-arrivals" aria-label="아직 선택하지 않은 참가자"></div>
+</div>
+<div id="screen-rps-results" hidden>
+<div class="screen-rps-host"><small>컴퓨터의 선택</small><strong id="screen-rps-host">—</strong></div>
+<div class="screen-rps-pass-count" id="screen-rps-pass-count">통과 0명</div>
+<div id="screen-rps-winners" class="screen-arrivals" aria-label="생존자 명단"></div>
+<p id="screen-rps-result-message" class="screen-rps-result-message"></p>
+</div>
+</div>
 </div>
 <div id="screen-ended" hidden><p class="screen-eyebrow">THANK YOU</p>
 <div class="screen-icon">🎊</div><h1 id="screen-ended-title">함께해 주셔서 감사합니다!</h1>

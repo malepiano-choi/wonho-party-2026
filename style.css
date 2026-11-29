@@ -61,3 +61,31 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 #screen-game .screen-state-box{margin:22px auto}
 @media(max-width:620px){.guest-app{padding:20px 14px}.guest-entry{padding:40px 3px 60px}.guest-event-title{letter-spacing:-.7px;margin-bottom:30px}.lobby-roster{max-height:42vh}.lobby-count strong{font-size:25px}.screen-arrivals{max-height:45vh}}
 @media(prefers-reduced-motion:reduce){.arrival-new{animation:none!important}}
+
+/* === 8단계: 가위바위보 UI === */
+.rps-panel{margin:18px 0 14px;padding:22px;border:1px solid rgba(255,200,114,.38);border-radius:18px;background:linear-gradient(135deg,#273454,#18223e)}
+.rps-panel h3{font-size:20px;margin:0 0 8px}.rps-panel h4{font-size:14px;margin:18px 0 7px;color:#dae7fa}
+.rps-state-panel{padding-top:15px}.rps-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rps-status-grid>div{border-radius:13px;background:#101c35;padding:13px;display:flex;flex-direction:column;gap:8px}
+.rps-status-grid small{font-size:11px;color:var(--muted)}.rps-status-grid strong{font-size:18px;color:#fff;overflow-wrap:anywhere}
+.rps-state-panel .admin-roster{min-height:70px;max-height:260px}.pass-chip{background:rgba(130,228,202,.19);border-color:rgba(130,228,202,.7);color:#f5fff8;font-weight:800}
+.rps-player{margin:24px auto 0;max-width:670px}.rps-kicker{font-size:14px!important;color:var(--yellow)!important;font-weight:900;letter-spacing:.5px}
+.countdown-number{font-size:clamp(52px,16vw,90px);font-weight:950;font-variant-numeric:tabular-nums;color:#fff;margin:6px 0 13px}
+.rps-progress-track{height:15px;overflow:hidden;border-radius:99px;border:1px solid rgba(255,255,255,.17);background:#0e1833;margin:0 auto 22px;width:100%}
+.rps-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#82e4ca,#ffc872);transition:width .12s linear}
+.rps-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+.rps-choice{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:132px;border:2px solid rgba(255,255,255,.2);border-radius:18px;background:linear-gradient(150deg,#293e68,#182341);color:#fff}
+.rps-choice span{font-size:clamp(38px,10vw,60px)}.rps-choice strong{font-size:16px}.rps-choice:not(:disabled):active{transform:scale(.96);background:#455b7f;border-color:var(--yellow)}
+.rps-choice:disabled{opacity:.46;cursor:not-allowed}.rps-player-message{color:#ffdda4!important;font-weight:750;line-height:1.8;margin-top:15px}
+.rps-result-hands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px auto}
+.rps-result-hands>div{border-radius:16px;background:#222f52;border:1px solid var(--line);padding:20px 12px}
+.rps-result-hands small,.screen-rps-host small{display:block;color:#b0c1e4;font-size:12px;margin-bottom:12px}
+.rps-result-hands strong{display:block;font-size:clamp(18px,5vw,28px)}.rps-player-outcome{font-size:20px!important;color:#ffe1a9!important;font-weight:900}
+#screen-rps{max-width:1100px;margin:10px auto}.screen-rps-countdown{font-size:clamp(70px,10vw,132px);font-weight:950;color:#fff;line-height:1.1}
+.screen-track{max-width:880px;margin:24px auto}.screen-rps-host{display:grid;place-items:center;gap:10px;background:#202d50;border:1px solid var(--line);border-radius:22px;margin:16px auto 24px;padding:24px}
+.screen-rps-host strong{font-size:clamp(37px,5vw,69px);color:#ffd198}.screen-rps-pass-count{font-size:clamp(25px,3vw,40px);font-weight:900;color:#82e4ca;margin:16px auto}
+.screen-rps-result-message{font-weight:900;font-size:clamp(20px,3vw,36px);color:#ffe1a9;margin:24px 0}
+#screen-rps-pending,#screen-rps-winners{max-height:40vh;overflow-y:auto;min-height:130px;align-content:center}
+.pending-pop{animation:arrival-pop .33s ease-out both}
+@media(max-width:620px){.rps-panel{padding:14px}.rps-status-grid{grid-template-columns:1fr}.rps-choice-grid{gap:7px}.rps-choice{min-height:120px}}
+@media(prefers-reduced-motion:reduce){.pending-pop{animation:none!important}}

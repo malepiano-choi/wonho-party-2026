@@ -1,110 +1,168 @@
-/* WONHO PLAY 7단계 참가자 화면. 시작 전 게임 목록·선택 결과는 전달받지 않습니다. */
+/* WONHO PLAY 8단계 참가자 화면 - 입장/대기실/10초 가위바위보 */
 (() => {
-  'use strict';
-  const W=window.WONHO;
-  const { $,setText,show,node,notice,failText,storage,validCode,currentCode }=W;
-  let client,session=null,me=null,joinCode='',pollTimer=null,eventChannel=null;
-  let loading=false,previousRoster='';
-
-  function cleanup(){
-    if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
-    if(eventChannel){client.removeChannel(eventChannel);eventChannel=null;}
+'use strict';
+const W=window.WONHO,{ $,setText,show,node,notice,failText,storage,validCode,currentCode }=W;
+const HAND=['✌️ 가위','✊ 바위','✋ 보'];
+let client,session=null,me=null,joinCode='',pollTimer=null,eventChannel=null,rpsTimer=null;
+let loading=false,previousRoster='',rps=null,fetchAt=0,selecting=false,autoSentFor='';
+function cleanup(){
+  if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+  if(rpsTimer){clearInterval(rpsTimer);rpsTimer=null;}
+  if(eventChannel){client.removeChannel(eventChannel);eventChannel=null;}
+}
+function setError(m){setText('join-message',m||'');}
+async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
+async function preview(){
+  if(!validCode(joinCode)){
+    setText('join-event-title','유효한 행사 QR코드가 필요합니다');setError('사회자가 공유한 QR코드로 접속하세요.');return null;
   }
-  function setError(message){setText('join-message',message||'');}
-  async function preview(){
-    if(!validCode(joinCode)){
-      setText('join-event-title','유효한 행사 QR코드가 필요합니다');
-      setError('사회자가 공유한 행사 QR코드로 접속해 주세요.');return null;
+  const data=await rpc('party_event_preview',{p_join_code:joinCode});
+  if(!data){setText('join-event-title','행사를 찾을 수 없습니다');setError('행사 주소를 확인하세요.');return null;}
+  setText('join-event-title',data.title);
+  const allow=data.status==='waiting';$('nickname').disabled=!allow;$('join-button').disabled=!allow;
+  if(!allow)setError('신규 참가자 입장이 마감되었습니다. 이전에 참가한 기기라면 자동 복구를 시도합니다.');
+  return data;
+}
+async function initialize(){
+  client=W.createClient();if(!client)return;
+  joinCode=currentCode();$('join-form').addEventListener('submit',join);
+  for(const btn of document.querySelectorAll('[data-rps-choice]')){
+    btn.addEventListener('click',()=>choose(Number(btn.dataset.rpsChoice)));
+  }
+  try{
+    const result=await preview();if(!result)return;
+    const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;
+    if(session&&storage.get('wonho_participant_code')===joinCode){
+      const id=storage.get('wonho_participant_event')||'00000000-0000-0000-0000-000000000000';
+      const {data:mine,error:mineError}=await client.from('party_participants')
+        .select('id,event_id,nickname').eq('user_id',session.user.id).eq('event_id',id).maybeSingle();
+      if(!mineError&&mine){me=mine;await enterLobby();return;}
     }
-    const {data,error}=await client.rpc('party_event_preview',{p_join_code:joinCode});
-    if(error)throw error;
-    if(!data){setText('join-event-title','행사를 찾을 수 없습니다');
-      setError('행사 주소가 올바른지 확인해 주세요.');return null;}
-    setText('join-event-title',data.title);
-    const allow=data.status==='waiting';
-    $('nickname').disabled=!allow;$('join-button').disabled=!allow;
-    if(!allow)setError('현재 신규 참가자 입장이 마감되었습니다.');
-    return data;
-  }
-  async function initialize(){
-    client=W.createClient();if(!client)return;
-    joinCode=currentCode();$('join-form').addEventListener('submit',join);
-    try{
-      const result=await preview();if(!result)return;
-      const {data,error}=await client.auth.getSession();if(error)throw error;
-      session=data.session;
-      // 같은 행사에 이미 참여한 브라우저는 새로고침 시 기존 닉네임으로 복구합니다.
-      if(session && storage.get('wonho_participant_code')===joinCode){
-        const {data:mine,error:mineError}=await client.from('party_participants')
-          .select('id,event_id,nickname').eq('user_id',session.user.id)
-          .eq('event_id',storage.get('wonho_participant_event')||'00000000-0000-0000-0000-000000000000')
-          .maybeSingle();
-        if(!mineError&&mine){me=mine;await enterLobby();return;}
-      }
-      notice('');
-    }catch(err){setError('행사 접속 확인 오류: '+failText(err));}
-  }
-  async function join(e){
-    e.preventDefault();if(loading)return;
-    loading=true;$('join-button').disabled=true;setError('참가 등록 중…');
-    try{
-      const nickname=$('nickname').value.trim().replace(/\s+/g,' ');
-      if(nickname.length<2||nickname.length>16)throw Error('닉네임은 2~16자로 입력해 주세요.');
-      if(!session){
-        const response=await client.auth.signInAnonymously();
-        if(response.error)throw response.error;
-        session=response.data.session;
-      }
-      const joined=await client.rpc('party_join_event',{p_join_code:joinCode,p_nickname:nickname});
-      if(joined.error)throw joined.error;
-      const {data,error}=await client.from('party_participants')
-        .select('id,event_id,nickname').eq('id',joined.data).single();
-      if(error)throw error;
-      me=data;
-      storage.set('wonho_participant_code',joinCode);
-      storage.set('wonho_participant_event',me.event_id);
-      setError('');await enterLobby();
-    }catch(err){setError('참가 실패: '+failText(err));$('join-button').disabled=false;}
-    finally{loading=false;}
-  }
-  async function enterLobby(){
-    if(!me)return;
-    cleanup();show('join-panel',false);show('lobby-panel',true);
-    setText('player-name',me.nickname);notice('');
-    previousRoster='';
-    await refresh();
-    eventChannel=client.channel('guest-event-'+me.event_id)
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+me.event_id},()=>refresh())
-      .subscribe();
-    pollTimer=setInterval(refresh,4000);
-  }
-  function drawRoster(names){
-    const key=JSON.stringify(names);
-    if(previousRoster===key)return;
-    previousRoster=key;
-    const wrap=$('lobby-roster');wrap.replaceChildren();
-    names.forEach((name,i)=>{
-      const item=node('span','nickname-chip'+(name===me?.nickname?' is-me':''),name);
-      item.setAttribute('aria-label',`${i+1}번째 참가자 ${name}`);
-      wrap.append(item);
-    });
-    if(!names.length)wrap.append(node('span','roster-empty','첫 참가자를 기다리고 있습니다.'));
-  }
-  async function refresh(){
-    if(!me)return;
-    const {data,error}=await client.rpc('party_lobby_snapshot',{p_join_code:joinCode});
-    if(error){notice('대기실을 새로고침하지 못했습니다: '+failText(error),'error');return;}
-    if(!data){notice('대기실 접근 권한을 확인하지 못했습니다. QR코드를 다시 확인해 주세요.','error');return;}
     notice('');
-    setText('lobby-event-title',data.title);
+  }catch(err){setError('행사 연결 오류: '+failText(err));}
+}
+async function join(e){
+  e.preventDefault();if(loading)return;loading=true;$('join-button').disabled=true;setError('참가 등록 중…');
+  try{
+    const nickname=$('nickname').value.trim().replace(/\s+/g,' ');
+    if(nickname.length<2||nickname.length>16)throw Error('닉네임은 2~16자로 입력해 주세요.');
+    if(!session){const result=await client.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session;}
+    const id=await rpc('party_join_event',{p_join_code:joinCode,p_nickname:nickname});
+    const {data,error}=await client.from('party_participants').select('id,event_id,nickname').eq('id',id).single();
+    if(error)throw error;me=data;
+    storage.set('wonho_participant_code',joinCode);storage.set('wonho_participant_event',me.event_id);
+    setError('');await enterLobby();
+  }catch(err){setError('참가 실패: '+failText(err));$('join-button').disabled=false;}
+  finally{loading=false;}
+}
+async function enterLobby(){
+  if(!me)return;cleanup();show('join-panel',false);show('lobby-panel',true);
+  setText('player-name',me.nickname);notice('');previousRoster='';
+  await refresh();
+  eventChannel=client.channel('guest-event-8-'+me.event_id)
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+me.event_id},()=>refresh())
+    .subscribe();
+  pollTimer=setInterval(refresh,2500);
+  rpsTimer=setInterval(()=>{renderClock();if(rps&&rps.status==='collecting'){
+    // 새 라운드마다 카운트다운을 서버 기준으로 새로 받아옵니다.
+    if(performance.now()-fetchAt>1900)refreshRps();
+  }},120);
+}
+function drawRoster(names){
+  const key=JSON.stringify(names);if(previousRoster===key)return;previousRoster=key;
+  const wrap=$('lobby-roster');wrap.replaceChildren();
+  names.forEach((name,i)=>{
+    const chip=node('span','nickname-chip'+(name===me?.nickname?' is-me':''),name);
+    chip.setAttribute('aria-label',`${i+1}번째 참가자 ${name}`);wrap.append(chip);
+  });
+  if(!names.length)wrap.append(node('span','roster-empty','첫 참가자를 기다리는 중…'));
+}
+async function refresh(){
+  if(!me)return;
+  try{
+    const data=await rpc('party_lobby_snapshot',{p_join_code:joinCode});
+    if(!data){notice('대기실 접속 권한을 확인할 수 없습니다.','error');return;}
+    notice('');setText('lobby-event-title',data.title);
     const names=Array.isArray(data.nicknames)?data.nicknames:[];
-    setText('lobby-count',data.participant_count??names.length);
-    drawRoster(names);
+    setText('lobby-count',data.participant_count??names.length);drawRoster(names);
     const ended=data.status==='ended';
-    const playing=!ended && !!data.game_title && ['collecting','revealing','results'].includes(data.game_phase);
+    const playing=!ended&&!!data.game_key&&['collecting','revealing','results'].includes(data.game_phase);
     show('guest-ended',ended);show('guest-running',playing);show('guest-waiting',!ended&&!playing);
-    if(playing)setText('guest-game-title',data.game_title);
+    if(playing){
+      setText('guest-game-title',data.game_title);
+      const isRps=data.game_key==='rps';
+      show('guest-rps',isRps);show('guest-generic',!isRps);
+      if(isRps)await refreshRps();else rps=null;
+    }else rps=null;
     if(ended)setText('guest-end-message',data.display_message||'행사가 종료되었습니다.');
+  }catch(err){notice('대기실 업데이트 실패: '+failText(err),'error');}
+}
+let fetchingRps=false;
+async function refreshRps(){
+  if(!me||fetchingRps)return;fetchingRps=true;
+  try{
+    const data=await rpc('party_rps_player_state',{p_join_code:joinCode});
+    if(!data){rps=null;return;}
+    const changed=data.round_id!==rps?.round_id;
+    rps=data;fetchAt=performance.now();
+    if(changed)autoSentFor='';
+    renderRps();
+  }catch(err){setText('rps-player-message','연결 오류: '+failText(err));}
+  finally{fetchingRps=false;}
+}
+function left(){return rps?Math.max(0,Number(rps.seconds_remaining||0)-(performance.now()-fetchAt)/1000):0;}
+function renderClock(){
+  if(!rps||rps.status!=='collecting')return;
+  const secs=left();setText('rps-countdown',Math.ceil(secs)+'초');
+  $('rps-countdown-fill').style.width=`${(secs/10)*100}%`;
+  if(secs<=0){
+    document.querySelectorAll('[data-rps-choice]').forEach(b=>b.disabled=true);
+    if(rps.eligible&&!rps.submitted&&autoSentFor!==rps.round_id&&!selecting){
+      autoSentFor=rps.round_id;void choose(null);
+    }
   }
-  document.addEventListener('DOMContentLoaded',initialize);
+}
+function renderRps(){
+  if(!rps)return;
+  const practice=rps.mode==='practice';
+  setText('rps-player-round',practice?'연습 게임 (탈락 없음)':`본게임 ${rps.round_number}라운드${rps.attempt_no>1?` · 재경기 ${rps.attempt_no}회차`:''}`);
+  setText('rps-player-eligible',`이번 라운드 ${rps.total}명 참가`);
+  const collecting=rps.status==='collecting';
+  show('rps-player-collecting',collecting);
+  show('rps-player-results',!collecting);
+  const canChoose=collecting&&rps.eligible&&!rps.submitted&&left()>0&&!selecting;
+  document.querySelectorAll('[data-rps-choice]').forEach(b=>b.disabled=!canChoose);
+  if(collecting){
+    if(!rps.eligible)setText('rps-player-message','이전 라운드에서 탈락했습니다. 다음 게임까지 관전해 주세요.');
+    else if(rps.submitted)setText('rps-player-message',`선택 완료: ${HAND[rps.my_choice]}. 결과 공개를 기다려 주세요.`);
+    else if(left()<=0)setText('rps-player-message','시간이 종료되었습니다. 서버가 자동으로 선택합니다.');
+    else setText('rps-player-message','10초 안에 가위·바위·보를 선택해 주세요.');
+  }else{
+    setText('rps-my-hand',rps.my_choice===null?'—':HAND[rps.my_choice]);
+    setText('rps-host-hand',HAND[rps.host_choice]);
+    if(practice)setText('rps-player-result-text',rps.eligible?(rps.my_passed?'연습 통과! 본게임에서는 모두 다시 시작합니다.':'연습에서는 탈락하지 않습니다. 본게임을 기다려 주세요.'):'연습 종료');
+    else if(rps.final_three)setText('rps-player-result-text',rps.my_passed?'🏆 최종 3인에 선정되었습니다!':'최종 우승자 3명이 결정되었습니다.');
+    else if(rps.replay_required)setText('rps-player-result-text','생존자가 3명보다 적어 직전 라운드 전원이 재경기합니다.');
+    else if(!rps.eligible)setText('rps-player-result-text','다음 게임을 기다려 주세요.');
+    else setText('rps-player-result-text',rps.my_passed?'🎉 통과! 다음 라운드를 기다려 주세요.':'이번 라운드에서 탈락했습니다. 다음 게임을 기다려 주세요.');
+  }
+  renderClock();
+}
+async function choose(value){
+  if(!rps||!rps.eligible||rps.status!=='collecting'||rps.submitted||selecting)return;
+  if(value!==null&&left()<=0)return;
+  selecting=true;document.querySelectorAll('[data-rps-choice]').forEach(b=>b.disabled=true);
+  setText('rps-player-message',value===null?'시간 종료 · 자동 선택 중…':'선택을 제출하는 중…');
+  try{
+    const result=await rpc('party_rps_choose',{p_round_id:rps.round_id,p_choice:value});
+    // 서버 결과 우선, 다른 기기나 새로고침 이후에도 동일한 손이 복원됩니다.
+    rps.submitted=true;rps.my_choice=result.choice;
+    setText('rps-player-message',`선택 완료: ${HAND[result.choice]} · 결과를 기다려 주세요.`);
+    await refreshRps();
+  }catch(err){
+    setText('rps-player-message','선택 처리: '+failText(err));
+    await refreshRps();
+  }finally{selecting=false;renderRps();}
+}
+document.addEventListener('DOMContentLoaded',initialize);
 })();

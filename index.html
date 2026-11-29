@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=7" defer></script>
-  <script src="participant.js?v=7" defer></script>
+  <script src="app.js?v=8" defer></script>
+  <script src="participant.js?v=8" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -38,7 +38,25 @@
         <div class="active-spark">✨</div>
         <p class="guest-kicker">NOW PLAYING</p>
         <h2 id="guest-game-title">진행 중</h2>
-        <div class="block-message">진행자의 안내에 따라 참여해 주세요.<br>게임 조작 기능은 다음 개발 단계에서 연결됩니다.</div>
+        <div id="guest-generic" class="block-message">진행자의 안내에 따라 참여해 주세요.<br>이 게임의 플레이 기능은 준비 중입니다.</div>
+<div id="guest-rps" class="rps-player" hidden>
+<p class="rps-kicker" id="rps-player-round">연습 게임</p>
+<p id="rps-player-eligible" class="help">이번 라운드 참가자</p>
+<div id="rps-player-collecting">
+<div class="countdown-number" id="rps-countdown" aria-live="off">10초</div>
+<div class="rps-progress-track"><div id="rps-countdown-fill" class="rps-progress-fill" style="width:100%"></div></div>
+<p class="help">가위 · 바위 · 보 중 하나를 선택하세요.</p>
+<div class="rps-choice-grid">
+<button type="button" class="rps-choice" data-rps-choice="0"><span>✌️</span><strong>가위</strong></button>
+<button type="button" class="rps-choice" data-rps-choice="1"><span>✊</span><strong>바위</strong></button>
+<button type="button" class="rps-choice" data-rps-choice="2"><span>✋</span><strong>보</strong></button></div>
+</div>
+<p class="rps-player-message" id="rps-player-message" role="status">진행자의 안내를 기다리는 중…</p>
+<div id="rps-player-results" hidden>
+<div class="rps-result-hands"><div><small>나의 선택</small><strong id="rps-my-hand">—</strong></div>
+<div><small>컴퓨터</small><strong id="rps-host-hand">—</strong></div></div>
+<p id="rps-player-result-text" class="rps-player-outcome"></p></div>
+</div>
       </div>
       <div id="guest-ended" class="guest-active" hidden>
         <div class="active-spark">🎊</div>
