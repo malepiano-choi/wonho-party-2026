@@ -1,17 +1,34 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111a35"><title>행사장 PC | 원호초 송년회 게임존</title>
-<link rel="stylesheet" href="style.css"><script src="config.js" defer></script>
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111a35"><title>행사장 중계 | WONHO PLAY</title>
+<link rel="stylesheet" href="style.css?v=7">
+<script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js" defer></script></head>
+<script src="app.js?v=7" defer></script><script src="screen.js?v=7" defer></script></head>
 <body data-role="screen"><div class="screen-page">
-<header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY <small>2026 YEAR-END PARTY</small></div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
+<header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
-<div id="screen-code-panel" class="panel narrow-control" style="margin:20px auto" hidden><h2>행사장 화면 연결</h2><p class="help">사회자가 만든 행사 코드를 입력하거나 관리자 화면의 'PC 중계 화면 열기' 버튼을 사용하세요.</p>
-<form id="screen-code-form" class="page-form"><div class="form-field"><label for="screen-code">행사 코드</label><input id="screen-code" class="code-field" required maxlength="32"></div><button type="submit" class="btn btn-primary">행사 연결</button></form></div>
-<div id="screen-play-area" hidden><div class="screen-eyebrow">TOGETHER, WE PLAY</div><div id="screen-game-icon" class="screen-icon">🎉</div>
-<h1 id="screen-game-title">원호초 송년회</h1><p class="screen-subtitle" id="screen-game-description">게임을 준비하고 있습니다.</p>
-<div class="screen-state-box"><span class="screen-tag" id="screen-game-number">대기</span><p id="screen-stage-text">사회자가 게임을 선택하면 이 화면이 바뀝니다.</p><strong id="screen-stage-detail">현재 접속 중 0명</strong></div>
-<div class="screen-result" id="screen-result" aria-live="polite"></div></div>
-<div id="screen-message" class="status-banner" role="status">연결 확인 중…</div>
-<div class="screen-bottom"><span>✦ 함께 웃고, 함께 즐기는 송년회</span><span>사회자 모바일에서 진행합니다</span></div>
-</main></div></body></html>
+<div id="system-notice" class="status-banner" role="status" hidden></div>
+<div id="screen-code-panel" class="panel narrow-control" style="margin:20px auto" hidden><h2>행사장 화면 연결</h2>
+<p class="help">사회자 관리 화면의 'PC 중계 화면 열기'를 사용하거나 행사 코드를 입력하세요.</p>
+<form id="screen-code-form" class="page-form"><div class="form-field"><label for="screen-code">행사 코드</label><input id="screen-code" class="code-field" maxlength="32" required></div><button type="submit" class="btn btn-primary">행사 연결</button></form></div>
+<div id="screen-waiting" class="screen-welcome" hidden>
+<p class="screen-eyebrow">WELCOME TO THE PARTY</p>
+<div class="screen-welcome-emblem">✦</div>
+<h1 id="screen-event-title">행사 이름</h1>
+<p class="screen-subtitle">함께할 여러분을 기다리고 있습니다</p>
+<div class="screen-arrival-stats"><span>지금까지 입장한 참가자</span><strong id="screen-participant-count">0</strong><span>명</span></div>
+<div id="screen-arrivals" class="screen-arrivals" aria-label="입장한 참가자 닉네임" aria-live="polite"></div>
+</div>
+<div id="screen-game" hidden>
+<p class="screen-eyebrow">NOW PLAYING</p><div class="screen-icon">✨</div>
+<h1 id="screen-game-title">게임이 시작되었습니다</h1>
+<p class="screen-subtitle">진행자의 안내에 따라 참여해 주세요</p>
+<div class="screen-state-box"><strong id="screen-game-phase">진행 중</strong><p>참가 완료 <span id="screen-game-count">0</span>명</p></div>
+</div>
+<div id="screen-ended" hidden><p class="screen-eyebrow">THANK YOU</p>
+<div class="screen-icon">🎊</div><h1 id="screen-ended-title">함께해 주셔서 감사합니다!</h1>
+<p id="screen-ended-message" class="screen-subtitle">행사가 종료되었습니다.</p></div>
+<p id="screen-message" class="status-banner" role="status">행사 정보를 확인하고 있습니다.</p>
+</main>
+</div></body></html>
