@@ -89,3 +89,13 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 .pending-pop{animation:arrival-pop .33s ease-out both}
 @media(max-width:620px){.rps-panel{padding:14px}.rps-status-grid{grid-template-columns:1fr}.rps-choice-grid{gap:7px}.rps-choice{min-height:120px}}
 @media(prefers-reduced-motion:reduce){.pending-pop{animation:none!important}}
+
+/* 9단계 시간을 잡아라 */
+.sw-target{font-size:20px;font-weight:800;text-align:center;margin:15px 0;color:var(--muted)}
+.sw-target strong{display:block;font-size:clamp(38px,9vw,56px);color:var(--yellow);letter-spacing:-2px}
+.sw-stop-button{width:100%;min-height:155px;border-radius:28px;border:2px solid rgba(255,255,255,.2);background:linear-gradient(135deg,#ffc872,#ff8575);color:#24223a;font-size:clamp(32px,8vw,46px);font-weight:900;box-shadow:0 15px 45px rgba(255,150,100,.2);margin:16px 0 23px}
+.sw-stop-button:disabled{opacity:.48;cursor:default;box-shadow:none}
+.sw-ranking{display:grid;gap:10px;margin:12px 0}
+.sw-rank-line,.screen-sw-rank{border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.075);padding:11px 13px;line-height:1.5;font-weight:700}
+.screen-sw-emblem{font-size:clamp(25px,5vw,56px);font-weight:900;color:var(--yellow);margin:22px auto;text-align:center}
+.screen-sw-rank{font-size:clamp(17px,2.5vw,26px);padding:15px 22px}

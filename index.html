@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=8" defer></script>
-  <script src="participant.js?v=8" defer></script>
+  <script src="app.js?v=9" defer></script>
+  <script src="participant.js?v=9" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -56,6 +56,23 @@
 <div class="rps-result-hands"><div><small>나의 선택</small><strong id="rps-my-hand">—</strong></div>
 <div><small>컴퓨터</small><strong id="rps-host-hand">—</strong></div></div>
 <p id="rps-player-result-text" class="rps-player-outcome"></p></div>
+</div>
+
+<div id="guest-stopwatch" class="rps-player" hidden>
+<p id="sw-player-round" class="rps-kicker">연습 게임</p>
+<div id="sw-player-collecting">
+<div class="sw-target">목표 시간 <strong>10.00초</strong></div>
+<p class="help">화면이 표시되면 측정이 시작됩니다. 경과 시간은 보이지 않습니다.</p>
+<button type="button" id="sw-stop" class="sw-stop-button" disabled>■ 멈추기</button>
+<div class="rps-progress-track"><div id="sw-deadline-progress" class="rps-progress-fill" style="width:100%"></div></div>
+<p class="help" id="sw-remaining">기록 제출 마감까지 40초</p>
+<p id="sw-player-submitted" class="rps-player-outcome" hidden>기록 제출 완료</p>
+</div>
+<p id="sw-player-message" class="rps-player-message" role="status">참가자 기록을 준비하고 있습니다.</p>
+<div id="sw-player-results" hidden>
+<div class="sw-target">내 기록 <strong id="sw-player-result-record">—</strong></div>
+<p id="sw-player-result-info" class="rps-player-outcome"></p>
+</div>
 </div>
       </div>
       <div id="guest-ended" class="guest-active" hidden>

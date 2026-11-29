@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>행사장 중계 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=8" defer></script><script src="screen.js?v=8" defer></script></head>
+<script src="app.js?v=9" defer></script><script src="screen.js?v=9" defer></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -38,6 +38,20 @@
 <div class="screen-rps-pass-count" id="screen-rps-pass-count">통과 0명</div>
 <div id="screen-rps-winners" class="screen-arrivals" aria-label="생존자 명단"></div>
 <p id="screen-rps-result-message" class="screen-rps-result-message"></p>
+</div>
+</div>
+
+<div id="screen-stopwatch" hidden>
+<p id="screen-sw-round" class="rps-kicker">연습 게임</p>
+<div id="screen-sw-collecting">
+<div class="screen-sw-emblem">⏱️ <strong>10.00초</strong>에 도전!</div>
+<p id="screen-sw-message" class="screen-subtitle">참가자의 기록 제출을 기다립니다.</p>
+<div id="screen-sw-pending" class="screen-arrivals" aria-label="아직 기록을 제출하지 않은 참가자"></div>
+</div>
+<div id="screen-sw-results" hidden>
+<div class="screen-sw-emblem">🏆 기록 순위</div>
+<div id="screen-sw-ranking" class="sw-ranking"></div>
+<p id="screen-sw-result-message" class="screen-rps-result-message"></p>
 </div>
 </div>
 </div>

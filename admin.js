@@ -4,7 +4,7 @@
 const W=window.WONHO,{ $,setText,show,node,storage,failText,notice }=W;
 const GAMES=[
   {key:'rps',name:'가위바위보',icon:'✊',desc:'연습 → 본게임 → 최종 3명'},
-  {key:'stopwatch',name:'시간을 잡아라',icon:'⏱️',desc:'다음 단계 개발'},
+  {key:'stopwatch',name:'시간을 잡아라',icon:'⏱️',desc:'10초 맞히기 · 연습 + 본게임 상위 3명'},
   {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'다음 단계 개발'},
   {key:'tug',name:'줄다리기',icon:'💪',desc:'다음 단계 개발'},
   {key:'bingo',name:'빙고',icon:'🎯',desc:'다음 단계 개발'},
@@ -14,7 +14,7 @@ const findGame=k=>GAMES.find(g=>g.key===k);
 const PHASE={waiting:'게임 대기',collecting:'선택 중',results:'결과 공개',closed:'종료'};
 const EVENT={waiting:'행사 준비',running:'행사 진행',ended:'행사 종료'};
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
-let client,event=null,chosen=null,rps=null,rpsFetchAt=0,busy=false,refreshTimer=null,clockTimer=null,eventChannel=null,participantsChannel=null,lastRosterKey='';
+let client,event=null,chosen=null,rps=null,rpsFetchAt=0,sw=null,swFetchAt=0,busy=false,refreshTimer=null,clockTimer=null,eventChannel=null,participantsChannel=null,lastRosterKey='';
 const message=t=>setText('game-action-message',t);
 function dispose(){
   if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
@@ -33,7 +33,7 @@ async function login(e){
     $('admin-password').value='';setText('login-message','');await openDashboard();
   }catch(err){setText('login-message',failText(err));}finally{busy=false;}
 }
-async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
+async function logout(){dispose();await client.auth.signOut();event=null;chosen=null;rps=null;sw=null;show('admin-dashboard',false);show('admin-login-panel',true);notice('로그아웃했습니다.','success');}
 async function openDashboard(){
   show('admin-login-panel',false);show('admin-dashboard',true);
   notice('사회자 로그인 완료. 행사를 만들거나 선택해 주세요.','success');
@@ -57,7 +57,7 @@ async function createEvent(){
   }catch(err){setText('event-action-message','행사 생성 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function selectEvent(id){
-  dispose();event=null;chosen=null;rps=null;lastRosterKey='';
+  dispose();event=null;chosen=null;rps=null;sw=null;lastRosterKey='';
   if(!id){show('event-information',false);show('game-admin-section',false);return;}
   const {data,error}=await client.from('party_events').select('id,title,join_code,status,current_game,game_phase,updated_at').eq('id',id).single();
   if(error){setText('event-action-message','행사 조회 오류: '+failText(error));return;}
@@ -69,11 +69,11 @@ async function selectEvent(id){
   $('participant-url').value=participantUrl.href;
   const screenUrl=new URL('screen.html',document.baseURI);screenUrl.searchParams.set('code',data.join_code);
   $('open-screen').href=screenUrl.href;
-  render();await Promise.all([refreshRoster(),refreshRps()]);
+  render();await Promise.all([refreshRoster(),refreshRps(),refreshSw()]);
   const activeId=id;
   eventChannel=client.channel('admin-event-8-'+id).on('postgres_changes',
     {event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+id},()=>{
-      if(event?.id===activeId)refreshEvent().then(refreshRps);
+      if(event?.id===activeId)refreshEvent().then(()=>Promise.all([refreshRps(),refreshSw()]));
     }).subscribe();
   participantsChannel=client.channel('admin-arrivals-8-'+id).on('postgres_changes',
     {event:'INSERT',schema:'public',table:'party_participants',filter:'event_id=eq.'+id},()=>{
@@ -83,7 +83,7 @@ async function selectEvent(id){
     if(event?.id!==activeId)return;
     await Promise.all([refreshEvent(),refreshRoster()]);
   },2500);
-  clockTimer=setInterval(renderRpsClock,120);
+  clockTimer=setInterval(()=>{renderRpsClock();renderSwClock();},120);
 }
 async function refreshEvent(){
   if(!event)return;
@@ -167,6 +167,68 @@ function renderRps(){
   setText('rps-control-explain',state.status==='collecting'?'10초가 지나거나 전원이 선택하면 결과를 공개할 수 있습니다.':state.final_three?'최종 3인이 확정되었습니다.':isPractice?'연습을 마쳤습니다. 본게임을 시작하세요.':'다음 라운드를 진행하세요.');
   renderRpsClock();
 }
+
+// 9단계 · 시간을 잡아라 / 세 화면의 상세 기록은 결과 공개 전까지 감춥니다.
+async function refreshSw(){
+  if(!event||event.current_game!=='stopwatch'||!['collecting','results'].includes(event.game_phase)){
+    sw=null;renderSw();return;
+  }
+  const eventId=event.id;
+  try{
+    const data=await rpc('party_stopwatch_admin_state',{p_event_id:eventId});
+    if(event?.id===eventId&&event.current_game==='stopwatch'){
+      sw=data;swFetchAt=performance.now();renderSw();
+    }
+  }catch(err){message('시간을 잡아라 상태 오류: '+failText(err));}
+}
+function swLeft(){return sw?Math.max(0,Number(sw.seconds_remaining||0)-(performance.now()-swFetchAt)/1000):0;}
+function renderSwClock(){
+  if(!sw)return;
+  setText('sw-admin-timer',sw.status==='collecting'?Math.ceil(swLeft())+'초':'결과 공개 완료');
+  const reveal=$('sw-reveal');show('sw-reveal',sw.status==='collecting'&&(sw.can_reveal||swLeft()<=0));
+  reveal.disabled=busy||sw.status!=='collecting'||!(sw.can_reveal||swLeft()<=0);
+}
+function renderSw(){
+  const inSw=chosen==='stopwatch';show('sw-admin-panel',inSw);if(!inSw)return;
+  const state=event?.current_game==='stopwatch'&&['collecting','results'].includes(event.game_phase)?sw:null;
+  show('sw-state-panel',!!state);
+  $('sw-practice').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting';
+  $('sw-main').disabled=busy||!state||state.status!=='revealed'||state.mode!=='practice';
+  if(!state){
+    setText('sw-control-explain','목표 시간 10.00초. 연습 1회 후 본게임에서 상위 3명을 선정합니다.');
+    return;
+  }
+  setText('sw-admin-round',state.mode==='practice'?'연습 게임':'본게임');
+  setText('sw-submitted-count',`${state.submitted} / ${state.total}명 기록 제출`);
+  setText('sw-pending-count',`아직 제출하지 않은 사람 ${state.pending_names.length}명`);
+  const pending=$('sw-pending');pending.replaceChildren();
+  if(state.status==='collecting'){
+    (state.pending_names||[]).forEach(n=>pending.append(node('span','nickname-chip',n)));
+    if(!state.pending_names.length)pending.append(node('span','roster-empty','전원이 기록을 제출했습니다!'));
+  }
+  show('sw-results',state.status==='revealed');
+  const list=$('sw-results-list');list.replaceChildren();
+  if(state.status==='revealed'){
+    (state.results||[]).forEach(x=>list.append(node('div','sw-rank-line',`${x.rank}위 · ${x.nickname} · ${(x.elapsed_ms/1000).toFixed(3)}초 · 오차 ${(Math.abs(x.elapsed_ms-10000)/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
+    if(!state.results?.length)list.append(node('span','roster-empty','제출 기록이 없습니다.'));
+    setText('sw-control-explain',state.mode==='practice'?'연습 종료. 본게임을 시작할 수 있습니다.':'🏆 결과 확정! 상위 3명에게 상품을 지급하세요.');
+  }else setText('sw-control-explain','참가자는 자신의 화면에서 시간을 재고 멈추기를 누릅니다. 전원 제출 또는 40초 후 결과 공개 가능합니다.');
+  renderSwClock();
+}
+async function runSw(name,success){
+  if(!event||busy)return;busy=true;render();
+  try{await rpc(name,{p_event_id:event.id});await refreshEvent();await refreshSw();message(success);}
+  catch(err){message('시간을 잡아라 진행 오류: '+failText(err));}
+  finally{busy=false;render();}
+}
+async function swPractice(){
+  if(event?.status==='ended'||event?.game_phase==='collecting')return;
+  if(event?.current_game==='stopwatch'&&!confirm('새 연습 회차를 만들까요? 이전 기록은 보존됩니다.'))return;
+  await runSw('party_stopwatch_begin_practice','⏱️ 연습 게임이 시작되었습니다.');
+}
+async function swReveal(){await runSw('party_stopwatch_reveal','측정 결과를 공개했습니다.');}
+async function swMain(){await runSw('party_stopwatch_begin_main','본게임이 시작되었습니다. 목표 10.00초!');}
+
 function render(){
   if(!event)return;
   const cards=$('admin-games');cards.replaceChildren();
@@ -180,12 +242,13 @@ function render(){
   setText('current-game-label',findGame(chosen)?.name||'미선택');
   setText('current-event-status',EVENT[event.status]||event.status);
   setText('current-game-phase',PHASE[event.game_phase]||event.game_phase);
-  show('generic-game-actions',chosen!=='rps');
+  show('generic-game-actions',chosen!=='rps'&&chosen!=='stopwatch');
   $('start-game').disabled=event.status==='ended'||!chosen||busy||event.game_phase==='collecting';
   $('show-results').disabled=event.status==='ended'||event.game_phase!=='collecting'||busy;
   $('reset-game').disabled=event.status==='ended'||busy;
   $('end-event').disabled=event.status==='ended'||busy;
   renderRps();
+  renderSw();
 }
 function choose(key){
   if(!event||event.status==='ended'||busy)return;
@@ -219,6 +282,7 @@ async function rpsAdvance(){await runRps('party_rps_advance','다음 라운드�
 async function startGame(){
   if(!event||!chosen||busy||event.status==='ended')return;
   if(chosen==='rps'){await rpsPractice();return;}
+  if(chosen==='stopwatch'){await swPractice();return;}
   if(event.game_phase==='collecting')return;
   // 나머지 게임은 8단계에서 실제 플레이를 구현하지 않았습니다.
   message(`${findGame(chosen).name}은 아직 준비 중입니다. 이 게임의 연습/본게임은 다음 개발 단계에서 구현합니다.`);
@@ -235,7 +299,7 @@ async function resetGame(){
       if(data?.length){const res=await client.from('party_game_runs').update({phase:'closed'}).eq('id',data[0].id);if(res.error)throw res.error;}
     }
     await patch({current_game:null,game_phase:'waiting'},'게임 초기화 완료. 대기실이 다시 표시됩니다.');
-    chosen=null;rps=null;
+    chosen=null;rps=null;sw=null;
   }catch(err){message('초기화 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function endEvent(){
@@ -244,14 +308,15 @@ async function endEvent(){
   busy=true;render();
   try{
     await patch({status:'ended',current_game:null,game_phase:'closed',display_message:'함께해 주셔서 감사합니다!'},'행사가 종료되었습니다.');
-    rps=null;
+    rps=null;sw=null;
   }catch(err){message('행사 종료 오류: '+failText(err));}finally{busy=false;render();}
 }
 async function initialize(){
   client=W.createClient();if(!client)return;
   // 사회자 화면에서는 참가자의 선택 완료를 주기적으로 확인합니다.
   // 이벤트 선택 처리의 순서와 관계없이 별도로 갱신합니다.
-  setInterval(()=>{if(event?.current_game==='rps'&&['collecting','results'].includes(event.game_phase))void refreshRps();},1200);
+  setInterval(()=>{if(event?.current_game==='rps'&&['collecting','results'].includes(event.game_phase))void refreshRps();
+    if(event?.current_game==='stopwatch'&&['collecting','results'].includes(event.game_phase))void refreshSw();},1200);
   $('admin-login-form').addEventListener('submit',login);
   $('admin-logout').addEventListener('click',logout);
   $('create-event').addEventListener('click',createEvent);
@@ -267,6 +332,9 @@ async function initialize(){
   $('rps-practice').addEventListener('click',rpsPractice);
   $('rps-reveal').addEventListener('click',rpsReveal);
   $('rps-advance').addEventListener('click',rpsAdvance);
+  $('sw-practice').addEventListener('click',swPractice);
+  $('sw-reveal').addEventListener('click',swReveal);
+  $('sw-main').addEventListener('click',swMain);
   try{
     const {data,error}=await client.auth.getSession();if(error)throw error;
     if(data.session&&await isAdmin())await openDashboard();

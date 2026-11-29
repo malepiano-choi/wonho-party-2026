@@ -4,6 +4,7 @@
 const W=window.WONHO,{ $,setText,show,node,failText,validCode,currentCode }=W;
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
 let client,code='',timer=null,rpsTimer=null,previousNames=[],activeRps=false,rps=null,fetchAt=0,loadingRps=false,lastPendingKey='';
+let activeSw=false,sw=null,loadingSw=false,lastSwPendingKey='';
 async function initialize(){
   client=W.createClient();if(!client)return;
   $('screen-code-form').addEventListener('submit',e=>{
@@ -20,7 +21,7 @@ async function initialize(){
 function start(){
   if(timer)clearInterval(timer);if(rpsTimer)clearInterval(rpsTimer);
   void refresh();timer=setInterval(refresh,2000);
-  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();},1500);
+  rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();},1500);
 }
 function renderArrivals(names){
   const wrap=$('screen-arrivals');
@@ -46,6 +47,7 @@ async function refresh(){
     const ended=data.status==='ended';
     const playing=!ended&&!!data.game_key&&['collecting','revealing','results'].includes(data.game_phase);
     activeRps=playing&&data.game_key==='rps';
+    activeSw=playing&&data.game_key==='stopwatch';
     show('screen-waiting',!ended&&!playing);show('screen-game',playing);show('screen-ended',ended);
     setText('screen-phase',ended?'행사 종료':playing?'진행 중':'입장 중');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
@@ -54,9 +56,10 @@ async function refresh(){
       setText('screen-game-title',data.game_title);
       setText('screen-game-count',data.participant_count??names.length);
       setText('screen-game-phase',data.game_phase==='results'?'결과 발표':'선택 중');
-      show('screen-rps',activeRps);show('screen-generic',!activeRps);
+      show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-generic',!activeRps&&!activeSw);
       if(activeRps)await refreshRps();else rps=null;
-    }else rps=null;
+      if(activeSw)await refreshSw();else sw=null;
+    }else {rps=null;sw=null;activeSw=false;}
     if(ended){setText('screen-ended-title',data.title);setText('screen-ended-message',data.display_message||'함께해 주셔서 감사합니다!');}
   }catch(err){show('screen-message',true);setText('screen-message','연결 오류: '+failText(err));}
 }
@@ -106,5 +109,39 @@ function renderRps(){
   }
   renderClock();
 }
+
+async function refreshSw(){
+  if(!activeSw||!code||loadingSw)return;loadingSw=true;
+  try{
+    const {data,error}=await client.rpc('party_stopwatch_public_state',{p_join_code:code});
+    if(error)throw error;if(!data||!activeSw)return;
+    sw=data;renderSw();
+  }catch(err){setText('screen-sw-message','기록 현황 업데이트 오류: '+failText(err));}
+  finally{loadingSw=false;}
+}
+function renderSw(){
+  if(!sw)return;
+  const collecting=sw.status==='collecting';
+  setText('screen-sw-round',sw.mode==='practice'?'연습 게임 · 결과는 순위에 반영되지 않습니다.':'본게임 · 가장 정확한 3명 선발');
+  show('screen-sw-collecting',collecting);show('screen-sw-results',!collecting);
+  if(collecting){
+    setText('screen-sw-message',`${sw.submitted} / ${sw.total}명 기록 제출 완료`);
+    const names=sw.pending_names||[];
+    const key=sw.round_id+JSON.stringify(names);
+    if(key!==lastSwPendingKey){
+      const wrap=$('screen-sw-pending');wrap.replaceChildren();
+      names.forEach(n=>wrap.append(node('span','arrival-chip pending-pop',n)));
+      if(!names.length)wrap.append(node('span','roster-empty','전원이 기록을 제출했습니다!'));
+      lastSwPendingKey=key;
+    }
+  }else{
+    const wrap=$('screen-sw-ranking');wrap.replaceChildren();
+    const results=(sw.results||[]).slice(0,sw.mode==='main'?3:5);
+    results.forEach(x=>wrap.append(node('div','screen-sw-rank',`${x.rank}위  ${x.nickname}  ·  ${(x.elapsed_ms/1000).toFixed(3)}초  ·  오차 ${(Math.abs(x.elapsed_ms-10000)/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
+    if(!results.length)wrap.append(node('span','roster-empty','제출된 기록이 없습니다.'));
+    setText('screen-sw-result-message',sw.mode==='practice'?'연습 결과입니다. 본게임에서는 모두 다시 시작합니다.':'🏆 최종 상위 3명 선정!');
+  }
+}
+
 document.addEventListener('DOMContentLoaded',initialize);
 })();

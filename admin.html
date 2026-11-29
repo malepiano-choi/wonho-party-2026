@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>사회자 관리 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=8" defer></script><script src="admin.js?v=8" defer></script></head>
+<script src="app.js?v=9" defer></script><script src="admin.js?v=9" defer></script></head>
 <body data-role="admin"><div class="page-shell">
 <header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label">사회자 모바일</span></header>
 <main class="content-wide">
@@ -56,8 +56,27 @@
 <div id="rps-result" hidden><h4>컴퓨터의 선택: <span id="rps-host-choice">—</span></h4>
 <p id="rps-result-explain" class="help"></p><div id="rps-pass-list" class="admin-roster"></div></div>
 </div></section>
+
+<section id="sw-admin-panel" class="rps-panel" hidden>
+<h3>⏱️ 시간을 잡아라 · 목표 10.00초</h3>
+<p id="sw-control-explain" class="help">연습 1회 후 상위 3명 선발 본게임을 시작합니다.</p>
+<div class="action-row">
+<button id="sw-practice" class="btn btn-outline" type="button">🎮 연습 게임 시작</button>
+<button id="sw-reveal" class="btn btn-primary" type="button" disabled hidden>✨ 기록 공개</button>
+<button id="sw-main" class="btn btn-primary" type="button" disabled>▶ 본게임 시작</button>
+</div>
+<div id="sw-state-panel" class="rps-state-panel" hidden>
+<div class="rps-status-grid"><div><small>회차</small><strong id="sw-admin-round">—</strong></div>
+<div><small>제출 마감까지</small><strong id="sw-admin-timer">40초</strong></div>
+<div><small>제출 현황</small><strong id="sw-submitted-count">0명</strong></div></div>
+<h4 id="sw-pending-count">아직 기록을 제출하지 않은 사람</h4>
+<div class="admin-roster" id="sw-pending"></div>
+<div id="sw-results" hidden><h4>10.00초에 가까운 순서</h4><div id="sw-results-list" class="sw-ranking"></div></div>
+</div>
+</section>
+
 <div class="action-row" style="margin-top:16px"><button id="reset-game" type="button" class="btn btn-outline">↻ 게임 초기화</button><button id="end-event" type="button" class="btn btn-danger">행사 전체 종료</button></div>
 <p id="game-action-message" class="feedback" role="status"></p>
-<div class="block-message" style="margin-top:15px">8단계에서는 가위바위보만 실제 플레이할 수 있습니다. 다른 다섯 게임은 각 개발 단계에서 연습 게임을 먼저 추가합니다.</div>
+<div class="block-message" style="margin-top:15px">9단계에서는 가위바위보와 시간을 잡아라를 실제 플레이할 수 있습니다. 나머지 네 게임은 후속 단계에서 제작합니다.</div>
 </section></div></div>
 </main><footer class="footer">WONHO PLAY · 독립 제작 · 관리자 인증은 Supabase에서 검증합니다.</footer></div></body></html>

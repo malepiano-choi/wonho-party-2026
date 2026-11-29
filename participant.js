@@ -5,6 +5,7 @@ const W=window.WONHO,{ $,setText,show,node,notice,failText,storage,validCode,cur
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
 let client,session=null,me=null,joinCode='',pollTimer=null,eventChannel=null,rpsTimer=null;
 let loading=false,previousRoster='',rps=null,fetchAt=0,selecting=false,autoSentFor='';
+let sw=null,swFetchAt=0,swRoundId='',swStartMono=0,swSubmitting=false;
 function cleanup(){
   if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
   if(rpsTimer){clearInterval(rpsTimer);rpsTimer=null;}
@@ -26,6 +27,7 @@ async function preview(){
 async function initialize(){
   client=W.createClient();if(!client)return;
   joinCode=currentCode();$('join-form').addEventListener('submit',join);
+  $('sw-stop').addEventListener('click',submitStopwatch);
   for(const btn of document.querySelectorAll('[data-rps-choice]')){
     btn.addEventListener('click',()=>choose(Number(btn.dataset.rpsChoice)));
   }
@@ -63,7 +65,7 @@ async function enterLobby(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+me.event_id},()=>refresh())
     .subscribe();
   pollTimer=setInterval(refresh,2500);
-  rpsTimer=setInterval(()=>{renderClock();if(rps&&rps.status==='collecting'){
+  rpsTimer=setInterval(()=>{renderClock();renderSwClock();if(rps&&rps.status==='collecting'){
     // 새 라운드마다 카운트다운을 서버 기준으로 새로 받아옵니다.
     if(performance.now()-fetchAt>1900)refreshRps();
   }},120);
@@ -91,9 +93,11 @@ async function refresh(){
     if(playing){
       setText('guest-game-title',data.game_title);
       const isRps=data.game_key==='rps';
-      show('guest-rps',isRps);show('guest-generic',!isRps);
+      const isSw=data.game_key==='stopwatch';
+      show('guest-rps',isRps);show('guest-stopwatch',isSw);show('guest-generic',!isRps&&!isSw);
       if(isRps)await refreshRps();else rps=null;
-    }else rps=null;
+      if(isSw)await refreshSw();else sw=null;
+    }else {rps=null;sw=null;}
     if(ended)setText('guest-end-message',data.display_message||'행사가 종료되었습니다.');
   }catch(err){notice('대기실 업데이트 실패: '+failText(err),'error');}
 }
@@ -164,5 +168,68 @@ async function choose(value){
     await refreshRps();
   }finally{selecting=false;renderRps();}
 }
+
+// 9단계 시간을 잡아라. 각 참가자의 화면 표시 시점부터 monotonic clock으로 잽니다.
+// 공정한 상대 순위는 외부 서버 왕복 지연을 배제하지만, 브라우저에서 기록 조작 완전 차단은 불가능합니다.
+let loadingSw=false;
+async function refreshSw(){
+  if(!me||loadingSw)return;loadingSw=true;
+  try{
+    const data=await rpc('party_stopwatch_player_state',{p_join_code:joinCode});
+    if(!data){sw=null;return;}
+    if(data.round_id!==swRoundId){
+      swRoundId=data.round_id;swSubmitting=false;
+      const key='wonho_stopwatch_start_'+swRoundId;
+      let first=Number(storage.get(key));
+      if(!Number.isFinite(first)||first<=0||first>Date.now()+5000){first=Date.now();storage.set(key,first);}
+      // 새로고침은 로컬 저장된 시작 시각을 이용해 대략 복구합니다.
+      swStartMono=performance.now()-Math.max(0,Date.now()-first);
+    }
+    sw=data;swFetchAt=performance.now();renderSw();
+  }catch(err){setText('sw-player-message','게임 연결 오류: '+failText(err));}
+  finally{loadingSw=false;}
+}
+function swTime(){return Math.max(0,Math.round(performance.now()-swStartMono));}
+function renderSwClock(){
+  if(!sw)return;
+  const collecting=sw.status==='collecting',ms=swTime(),secondsLeft=Math.max(0,Number(sw.seconds_remaining||0)-(performance.now()-swFetchAt)/1000);
+  const cutoff=collecting&&(secondsLeft<=0||ms>30000);
+  $('sw-stop').disabled=!collecting||sw.submitted||swSubmitting||cutoff;
+  if(collecting&&!sw.submitted){
+    setText('sw-player-message',cutoff?'기록 제출 시간이 마감되었습니다.':swSubmitting?'기록을 제출하고 있습니다.':'눈을 감고 10초를 느껴 보세요. 정확하다고 생각하면 멈추기를 누르세요!');
+    setText('sw-remaining',Math.ceil(secondsLeft)+'초 남음 (제출 마감까지)');
+    $('sw-deadline-progress').style.width=`${Math.min(100,secondsLeft/40*100)}%`;
+  }
+}
+function renderSw(){
+  if(!sw)return;
+  const collecting=sw.status==='collecting';
+  setText('sw-player-round',sw.mode==='practice'?'연습 게임 · 순위 미반영':'본게임 · 상위 3명 선발');
+  show('sw-player-collecting',collecting);show('sw-player-results',!collecting);
+  if(collecting){
+    show('sw-player-submitted',sw.submitted);
+    if(sw.submitted)setText('sw-player-submitted',`기록 제출 완료! ${(sw.my_elapsed_ms/1000).toFixed(3)}초 · 결과 공개 대기`);
+    renderSwClock();
+  }else{
+    const v=sw.my_elapsed_ms;
+    setText('sw-player-result-record',v==null?'미제출':(v/1000).toFixed(3)+'초');
+    setText('sw-player-result-info',v==null?'이번 회차에 기록을 제출하지 않았습니다.':
+      sw.mode==='practice'?`연습 기록 · 목표와 오차 ${(Math.abs(v-10000)/1000).toFixed(3)}초`:
+        `본게임 ${sw.my_rank||'-'}위 · ${sw.my_winner?'🏆 수상자입니다!':'다음 게임에도 참여해 주세요.'}`);
+  }
+}
+async function submitStopwatch(){
+  if(!sw||sw.status!=='collecting'||sw.submitted||swSubmitting)return;
+  const elapsed=swTime();
+  if(elapsed>30000){setText('sw-player-message','30초를 넘겨 기록이 유효하지 않습니다.');return;}
+  swSubmitting=true;$('sw-stop').disabled=true;
+  try{
+    const result=await rpc('party_stopwatch_submit',{p_round_id:sw.round_id,p_elapsed_ms:elapsed});
+    sw.submitted=true;sw.my_elapsed_ms=result.elapsed_ms;renderSw();
+    await refreshSw();
+  }catch(err){setText('sw-player-message','기록 제출 오류: '+failText(err));await refreshSw();}
+  finally{swSubmitting=false;renderSw();}
+}
+
 document.addEventListener('DOMContentLoaded',initialize);
 })();
