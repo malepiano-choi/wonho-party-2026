@@ -71,6 +71,7 @@ async function selectEvent(id){
   const screenUrl=new URL('screen.html',document.baseURI);screenUrl.searchParams.set('code',data.join_code);
   $('open-screen').href=screenUrl.href;
   render();await Promise.all([refreshRoster(),refreshRps(),refreshSw(),refreshQuiz(),refreshQuizPack(),refreshTug(),refreshBingo(),refreshRaffle(),refreshPrize()]);
+  if(event?.id===id&&chosen==='quiz'&&event.game_phase!=='collecting')await ensureSchoolQuizPack().catch(err=>message('AI 퀴즈 준비 오류: '+failText(err)));
   const activeId=id;
   eventChannel=client.channel('admin-event-8-'+id).on('postgres_changes',
     {event:'UPDATE',schema:'public',table:'party_events',filter:'id=eq.'+id},()=>{
@@ -233,29 +234,70 @@ async function swPractice(){
 async function swReveal(){await runSw('party_stopwatch_reveal','측정 결과를 공개했습니다.');}
 async function swMain(){await runSw('party_stopwatch_begin_main','본게임이 시작되었습니다. 목표 10.00초!');}
 
-// 10단계 퀴즈: 정답과 아직 출제하지 않은 문제는 서버에서만 조회합니다.
+// 14.2단계: 원호초 2026 선정 AI 퀴즈를 사회자가 선택하면 자동으로 Supabase 행사에 저장합니다.
+// 공개 GitHub Pages의 JavaScript이므로 정답이 개발자 도구로 노출될 수 있다는 한계가 있습니다.
+// 대외비 정답을 숨기려면 향후 서버 전용 SQL 시드가 필요합니다.
+const WONHO_QUIZ_VERSION='wonho-school-quiz-2026-11-v1';
+const WONHO_QUIZ_QUESTIONS=[{"mode":"practice","kind":"multiple","prompt":"원호초등학교 14대 교장선생님 이름은 무엇일까요?","options":["긴선국","김션국","김선국","김선극"],"answer":2,"explanation":"본교 14대 교장선생님은 김선국 교장선생님 입니다."},{"mode":"main","kind":"multiple","prompt":"원호초등학교가 처음 개교한 연도는 언제일까요?","options":["1995년","1996년","1997년","1998년"],"answer":2,"explanation":"원호초등학교는 1997년 9월 1일 개교했습니다."},{"mode":"main","kind":"multiple","prompt":"다음 중 원호초등학교의 교훈을 정확하게 나타낸 것은?","options":["행동은 바르게, 생각은 새롭게, 마음은 따뜻하게!","행동은 멋있게, 생각은 깊게, 마음은 따뜻하게!","행동은 멋있게, 생각은 새롭게, 마음은 넓게!","행동은 멋있게, 생각은 새롭게, 마음은 따뜻하게!"],"answer":3,"explanation":"원호초 교훈은 '행동은 멋있게, 생각은 새롭게, 마음은 따뜻하게!'입니다."},{"mode":"main","kind":"multiple","prompt":"원호초등학교의 교목은 무엇일까요?","options":["소나무","은행나무","느티나무","단풍나무"],"answer":2,"explanation":"원호초등학교의 교목은 느티나무입니다."},{"mode":"main","kind":"multiple","prompt":"2026학년도 원호초등학교는 특수학급을 포함하여 총 몇 학급으로 편성되었을까요?","options":["35학급","36학급","37학급","38학급"],"answer":1,"explanation":"2026학년도 학교 현황 기준, 일반학급 35학급과 특수학급 1학급을 포함해 총 36학급입니다."},{"mode":"main","kind":"multiple","prompt":"원호초등학교가 2024년 11월 전국대회에서 우승한 학교스포츠클럽 종목은?","options":["배드민턴","축구","탁구","플라잉디스크"],"answer":3,"explanation":"2024년 11월 12일 학교스포츠클럽 플라잉디스크 대회에서 전국 우승을 기록했습니다."},{"mode":"main","kind":"multiple","prompt":"2026학년도 원호초등학교의 교육 비전은?","options":["배움이 즐겁고 참된 꿈을 실현하는 원호교육","배움이 행복하고 미래의 꿈을 키워가는 원호교육","생각이 새롭고 바른 인성을 실천하는 원호교육","꿈과 역량을 키워 함께 성장하는 원호교육"],"answer":0,"explanation":"2026학년도 원호교육의 공식 비전은 '배움이 즐겁고 참된 꿈을 실현하는 원호교육'입니다."},{"mode":"main","kind":"multiple","prompt":"원호초등학교의 '꿈 다(D·A·H)이룸교육'에서 A가 뜻하는 영어 단어는?","options":["Adventure","Activity","Ability","Achievement"],"answer":2,"explanation":"D·A·H 중 A는 Ability로, 역량키움교육을 뜻합니다."},{"mode":"main","kind":"multiple","prompt":"원호초등학교 연구학교 STEP-UP의 S·T·E·P 중 P는 무엇의 약자일까요?","options":["Planning","Practice","Project","eduPark"],"answer":3,"explanation":"STEP-UP에서 P는 창의융합에듀파크를 나타내는 eduPark의 약자입니다."},{"mode":"main","kind":"multiple","prompt":"원호초 연구학교 보고서에 제시된 경북 창의융합에듀파크 연계 기관의 총수는 몇 개일까요?","options":["34개","40개","44개","48개"],"answer":2,"explanation":"보고서는 교육청 산하 13개 기관과 유관 기관 31개를 합한 총 44개 기관을 제시합니다."},{"mode":"main","kind":"multiple","prompt":"원호초 연구학교에서 학생들의 과학 탐구 활동 결과를 수집하고 기록·관리하기 위해 제작한 자료의 명칭은?","options":["과학탐구수첩","탐구보석함","과학성장일지","프로젝트앨범"],"answer":1,"explanation":"'탐구보석함'은 학생의 프로젝트와 과학 탐구 결과물을 기록하고 누적 관리하는 자료입니다."}];
+const quizDefaultKey=id=>'wonho-quiz-default-pack-'+id;
+function quizDefaultIsCurrent(info,id){
+ if(!info?.ready||Number(info.main_count)!==10||!id)return false;
+ try{
+  const saved=JSON.parse(storage.get(quizDefaultKey(id))||'null');
+  return saved?.version===WONHO_QUIZ_VERSION&&saved?.pack_id===info.pack_id;
+ }catch{return false;}
+}
 let quiz=null,quizFetchAt=0,quizPack=null,quizFetching=false;
+let schoolQuizSaving=null,schoolQuizSavingFor='';
 async function refreshQuizPack(){
  if(!event)return;
- try{quizPack=await rpc('party_quiz_pack_info',{p_event_id:event.id});
-   setText('quiz-pack-info',quizPack?.ready?`저장된 문제 세트: 연습 1문항 + 본게임 ${quizPack.main_count}문항`:'아직 문제가 없습니다. 배포 ZIP 안의 sample-quiz-bank.json을 열어 붙여넣고 저장하세요.');
-   renderQuiz();
- }catch(err){setText('quiz-pack-info','문제 세트 조회 오류: '+failText(err));}
-}
-async function saveQuizBank(){
- if(!event||busy)return;
- const raw=$('quiz-bank-json').value.trim();
+ const id=event.id;
  try{
-  if(!raw)throw Error('문제 JSON을 붙여넣으세요. ZIP의 예시 문제 파일을 활용할 수 있습니다.');
-  const pack=JSON.parse(raw);
-  if(!Array.isArray(pack))throw Error('문제 세트는 JSON 배열이어야 합니다.');
-  busy=true;render();
-  const saved=await rpc('party_quiz_save_pack',{p_event_id:event.id,p_questions:pack});
-  await refreshQuizPack();
-  $('quiz-bank-json').value='';
-  message(`퀴즈 세트 저장 완료: 연습 ${saved.practice}문항, 본게임 ${saved.main}문항. 이전 기록은 보존됩니다.`);
- }catch(err){message('문제 저장 오류: '+failText(err));}
- finally{busy=false;render();}
+   const info=await rpc('party_quiz_pack_info',{p_event_id:id});
+   if(event?.id!==id)return;
+   quizPack=info;
+   const ready=quizDefaultIsCurrent(info,id);
+   setText('quiz-pack-info',ready?
+     '✅ 원호초 선정 퀴즈 자동 등록 완료: 연습 1문항 + 본게임 10문항':
+     (info?.ready?'기존 문제 세트가 있습니다. AI 퀴즈를 선택하면 선정된 11문항으로 자동 교체됩니다.':
+      'AI 퀴즈를 선택하면 선정된 연습 1문항 + 본게임 10문항이 자동 등록됩니다.'));
+   renderQuiz();
+ }catch(err){if(event?.id===id)setText('quiz-pack-info','선정 퀴즈 확인 오류: '+failText(err));}
+}
+async function ensureSchoolQuizPack(){
+ if(!event)throw Error('행사를 먼저 선택하세요.');
+ const id=event.id;
+ if(schoolQuizSaving&&schoolQuizSavingFor===id)return schoolQuizSaving;
+ if(event.status==='ended')throw Error('종료된 행사에는 퀴즈를 저장할 수 없습니다.');
+ if(event.game_phase==='collecting')throw Error('현재 진행 중인 게임을 먼저 마친 후 AI 퀴즈를 준비하세요.');
+ const work=(async()=>{
+   const info=await rpc('party_quiz_pack_info',{p_event_id:id});
+   if(event?.id!==id)return false;
+   if(quizDefaultIsCurrent(info,id)){
+     quizPack=info;
+     setText('quiz-pack-info','✅ 원호초 선정 퀴즈 준비 완료: 연습 1문항 + 본게임 10문항');
+     renderQuiz();
+     return true;
+   }
+   setText('quiz-pack-info','⏳ 원호초 선정 AI 퀴즈 11문항을 서버에 자동 등록하고 있습니다…');
+   const saved=await rpc('party_quiz_save_pack',{p_event_id:id,p_questions:WONHO_QUIZ_QUESTIONS});
+   if(!saved?.pack_id||Number(saved.practice)!==1||Number(saved.main)!==10){
+     throw Error('서버의 문제 저장 결과가 예상한 11문항과 일치하지 않습니다.');
+   }
+   storage.set(quizDefaultKey(id),JSON.stringify({version:WONHO_QUIZ_VERSION,pack_id:saved.pack_id}));
+   if(event?.id===id){
+     quizPack={ready:true,main_count:10,pack_id:saved.pack_id};
+     setText('quiz-pack-info','✅ 원호초 선정 퀴즈 자동 등록 완료: 연습 1문항 + 본게임 10문항');
+     renderQuiz();
+   }
+   return true;
+ })();
+ schoolQuizSaving=work;schoolQuizSavingFor=id;
+ try{return await work;}
+ catch(err){
+   if(event?.id===id){setText('quiz-pack-info','❌ 자동 등록 오류: '+failText(err));renderQuiz();}
+   throw err;
+ }finally{if(schoolQuizSaving===work){schoolQuizSaving=null;schoolQuizSavingFor='';if(event?.id===id)renderQuiz();}}
 }
 async function refreshQuiz(){
  if(!event||event.current_game!=='quiz'||!['collecting','results'].includes(event.game_phase)){
@@ -281,8 +323,7 @@ function renderQuiz(){
  const active=chosen==='quiz';show('quiz-admin-panel',active);if(!active)return;
  const state=event?.current_game==='quiz'&&['collecting','results'].includes(event.game_phase)?quiz:null;
  show('quiz-state-panel',!!state);
- $('quiz-practice').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting'||!quizPack?.ready;
- $('quiz-save-bank').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting';
+ $('quiz-practice').disabled=busy||event?.status==='ended'||event?.game_phase==='collecting'||!quizDefaultIsCurrent(quizPack,event?.id)||!!schoolQuizSaving;
  $('quiz-next').disabled=busy||!state||state.status!=='revealed'||state.finished;
  $('quiz-next').textContent=state?.mode==='practice'?'▶ 본게임 1번 문제':`▶ 다음 문제 (${(state?.seq_no||0)+1}번)`;
  if(!state)return;
@@ -690,7 +731,7 @@ function choose(key){
   if(key==='raffle'&&[1,4].includes(Number(prize?.total_remaining))){
     $('raffle-count').value=String(prize.total_remaining);
   }
-  render();if(key==='quiz')void refreshQuizPack();
+  render();if(key==='quiz')void ensureSchoolQuizPack().then(ok=>{if(ok&&event?.current_game!=='quiz')message('✅ 선정된 원호초 AI 퀴즈 11문항 준비 완료. 연습 문제 시작 버튼을 누르세요.');}).catch(err=>message('❌ AI 퀴즈 자동 등록 실패: '+failText(err)));
   message(findGame(key).name+' 선택 완료. 시작 전에는 참가자와 PC에 공개되지 않습니다.');
 }
 async function patch(data,msg){
@@ -777,7 +818,6 @@ async function initialize(){
   $('sw-practice').addEventListener('click',swPractice);
   $('sw-reveal').addEventListener('click',swReveal);
   $('sw-main').addEventListener('click',swMain);
-  $('quiz-save-bank').addEventListener('click',saveQuizBank);
   $('quiz-practice').addEventListener('click',quizPractice);
   $('quiz-reveal').addEventListener('click',quizReveal);
   $('quiz-next').addEventListener('click',quizNext);
