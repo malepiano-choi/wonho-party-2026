@@ -344,12 +344,12 @@ body[data-role="screen"] #screen-arrivals{max-height:17vh;min-height:45px;paddin
 .prize-next-award,.prize-current-winner{white-space:pre-line!important}
 .prize-current-winner{font-size:clamp(25px,2.7vw,40px)!important;line-height:1.5}
 .prize-center-pop[hidden]{display:none!important}
-.prize-center-pop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(2,7,24,.72);backdrop-filter:blur(4px);animation:prize-backdrop-in .4s both;pointer-events:none}
-.prize-center-card{width:min(86vw,980px);min-height:260px;display:grid;place-items:center;align-content:center;gap:20px;padding:35px 30px;border-radius:30px;background:linear-gradient(145deg,#554129,#263962 75%);border:4px solid #ffd085;box-shadow:0 12px 70px #ffc16580;animation:prize-zoom-reveal 2.8s ease-in-out both;text-align:center}
+.prize-center-pop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(2,7,24,.72);backdrop-filter:blur(4px);animation:prize-backdrop-in 4s ease-in-out both;pointer-events:none}
+.prize-center-card{width:min(86vw,980px);min-height:260px;display:grid;place-items:center;align-content:center;gap:20px;padding:35px 30px;border-radius:30px;background:linear-gradient(145deg,#554129,#263962 75%);border:4px solid #ffd085;box-shadow:0 12px 70px #ffc16580;animation:prize-zoom-reveal 4s ease-in-out both;text-align:center}
 .prize-center-card span{color:#ffe4b0;font-size:clamp(19px,2vw,29px)}
 .prize-center-card strong{font-size:clamp(34px,5.5vw,86px);color:#fff2d2;line-height:1.22;overflow-wrap:anywhere}
-@keyframes prize-backdrop-in{from{opacity:0}10%{opacity:1}85%{opacity:1}to{opacity:0}}
-@keyframes prize-zoom-reveal{0%{opacity:0;transform:scale(.25) rotate(-5deg)}16%{opacity:1;transform:scale(1.12) rotate(0)}24%,76%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
+@keyframes prize-backdrop-in{0%{opacity:0}12.5%,87.5%{opacity:1}100%{opacity:0}}
+@keyframes prize-zoom-reveal{0%{opacity:0;transform:scale(.25) rotate(-5deg)}10%{opacity:1;transform:scale(1.12) rotate(0)}12.5%,87.5%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.25)}}
 /* 대기화면: 왼쪽 큰 행사명 · 오른쪽 QR 한 개 · 아래 닉네임 유지 */
 .screen-welcome-row{display:grid;grid-template-columns:minmax(0,3.3fr) minmax(170px,1fr);gap:26px;align-items:center;width:100%;min-height:52vh;margin:20px auto 22px}
 .screen-welcome-copy{text-align:left;min-width:0;padding:10px 0 16px}

@@ -400,8 +400,13 @@ async function refreshPrize(){
  }catch(e){setText('screen-message','상품판 확인 오류: '+failText(e));return false;}
 }
 function showPrizePopup(prizeName){
- if(prizeAnimateTimer)clearTimeout(prizeAnimateTimer);setText('prize-center-text',prizeName);show('prize-center-pop',true);
- prizeAnimateTimer=setTimeout(()=>{show('prize-center-pop',false);prizeAnimateTimer=null;},2800);
+ if(prizeAnimateTimer)clearTimeout(prizeAnimateTimer);
+ // 연달아 상품을 공개해도 새 상품마다 3초 확대 시간을 다시 보장합니다.
+ const popup=$('prize-center-pop');
+ if(popup&&!popup.hidden){show('prize-center-pop',false);void popup.offsetWidth;}
+ setText('prize-center-text',prizeName);
+ show('prize-center-pop',true);
+ prizeAnimateTimer=setTimeout(()=>{show('prize-center-pop',false);prizeAnimateTimer=null;},4000);
 }
 function renderPrizeScreen(){
  if(!prize?.visible)return;
