@@ -8,7 +8,7 @@ const GAMES=[
   {key:'quiz',name:'AI 퀴즈',icon:'🧠',desc:'OX·4지선다 · 속도에 따른 차등 점수'},
   {key:'tug',name:'줄다리기',icon:'💪',desc:'3인 중심 팀전 · 7초 연습 + 10초 본게임'},
   {key:'bingo',name:'빙고',icon:'🎯',desc:'5×5 · 5줄 완성 · 선착순 3명'},
-  {key:'raffle',name:'행운권 추첨',icon:'🎁',desc:'회차당 1~16명 · 약 12초 회전 · 이전 당첨자 제외'}
+  {key:'raffle',name:'행운권 추첨',icon:'🎁',desc:'회차당 1~16명 · 약 7초 회전 · 이전 당첨자 제외'}
 ];
 const findGame=k=>GAMES.find(g=>g.key===k);
 const PHASE={waiting:'게임 대기',collecting:'선택 중',results:'결과 공개',closed:'종료'};
@@ -496,7 +496,7 @@ async function raffleDraw(){
  try{
    const d=await rpc('party_raffle_draw',{p_event_id:event.id,p_count:count});
    await refreshEvent();await refreshRaffle();
-   message(`🎁 ${d.draw_no}회차 ${d.requested_count}명 추첨 시작! 중계화면에서 약 12초간 닉네임이 회전합니다.`);
+   message(`🎁 ${d.draw_no}회차 ${d.requested_count}명 추첨 시작! 중계화면에서 약 7초간 닉네임이 회전합니다.`);
  }catch(e){message('행운권 추첨 오류: '+failText(e));}
  finally{busy=false;render();}
 }

@@ -316,7 +316,7 @@ async function refreshRaffle(){
 }
 function raffleAnimationTick(){
  if(!activeRaffle||!raffle||raffle.status!=='spinning'){stopRaffleAnimation();return;}
- const ms=Number(raffle.spin_duration_ms||12000);
+ const ms=Number(raffle.spin_duration_ms||7000);
  const left=Math.max(0,Number(raffle.milliseconds_until_reveal||0)-(performance.now()-raffleFetchAt));
  const fraction=Math.max(0,Math.min(1,(ms-left)/ms));
  const items=raffle.eligible_names||[];
