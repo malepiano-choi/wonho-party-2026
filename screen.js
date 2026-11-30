@@ -8,6 +8,7 @@ let activeSw=false,sw=null,loadingSw=false,lastSwPendingKey='';
 let activeTug=false,tug=null,tugFetchAt=0,loadingTug=false;
 let activeBingo=false,bingo=null,bingoLoading=false;
 let activeRaffle=false,raffle=null,raffleLoading=false,raffleFetchAt=0,raffleAnimation=null,raffleFrame=0,raffleRefreshPending=false;
+let prize=null,lastPrizeKey='';
 async function initialize(){
   client=W.createClient();if(!client)return;
   $('screen-code-form').addEventListener('submit',e=>{
@@ -47,6 +48,7 @@ async function refresh(){
       setText('screen-message','행사를 찾을 수 없습니다.');show('screen-waiting',false);show('screen-game',false);return;}
     show('screen-code-panel',false);show('screen-message',false);
     const names=Array.isArray(data.nicknames)?data.nicknames:[];
+    const prizeActive=await refreshPrize();
     const ended=data.status==='ended';
     const playing=!ended&&!!data.game_key&&['collecting','revealing','results'].includes(data.game_phase);
     activeRps=playing&&data.game_key==='rps';
@@ -55,8 +57,8 @@ async function refresh(){
     activeTug=playing&&data.game_key==='tug';
     activeBingo=playing&&data.game_key==='bingo';
     activeRaffle=playing&&data.game_key==='raffle';
-    show('screen-waiting',!ended&&!playing);show('screen-game',playing);show('screen-ended',ended);
-    setText('screen-phase',ended?'행사 종료':playing?'진행 중':'입장 중');
+    show('screen-waiting',!ended&&!playing&&!prizeActive);show('screen-game',playing&&!prizeActive);show('screen-prize',prizeActive);show('screen-ended',ended);
+    setText('screen-phase',ended?'행사 종료':prizeActive?'상품 수여 중':playing?'진행 중':'입장 중');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
     renderArrivals(names);
     if(playing){
@@ -357,6 +359,43 @@ function renderRaffle(){
  }
  const hist=$('screen-raffle-history');hist.replaceChildren();
  (raffle.all_winners||[]).forEach(w=>hist.append(node('span','raffle-history-chip',`${w.draw_no}회차 · ${w.nickname}`)));
+}
+
+
+// 14단계 · 전 게임 공통 공개형 16칸 상품판
+const PRIZE_SCREEN_NAMES={rps:'가위바위보',stopwatch:'시간을 잡아라',quiz:'AI 퀴즈',tug:'팀 줄다리기',bingo:'빙고',raffle:'행운권 추첨'};
+async function refreshPrize(){
+ try{
+  const {data,error}=await client.rpc('party_prize_public_state',{p_join_code:code});
+  if(error)throw error;
+  prize=data;
+  if(data?.visible)renderPrizeScreen();
+  return !!data?.visible;
+ }catch(e){setText('screen-message','상품판 확인 오류: '+failText(e));return false;}
+}
+function renderPrizeScreen(){
+ if(!prize?.visible)return;
+ const next=prize.next_winner;
+ setText('screen-prize-game',`${PRIZE_SCREEN_NAMES[prize.game_key]||'게임'} · 상품 수상자 ${prize.winners?.length||0}명`);
+ setText('screen-prize-current',next?`🎤 ${next.rank}위 ${next.nickname}님, 원하는 번호를 불러주세요!`:'🎊 이번 게임의 상품 수여가 모두 끝났습니다!');
+ setText('screen-prize-progress',`공개한 상품 ${prize.total_opened} / 16개 · 남은 상품 ${prize.total_remaining}개`);
+ const key=JSON.stringify({boxes:prize.boxes,winners:prize.winners,next});
+ if(key!==lastPrizeKey){
+  lastPrizeKey=key;
+  const grid=$('screen-prize-grid');grid.replaceChildren();
+  (prize.boxes||[]).forEach(b=>{
+    const cell=node('div','prize-cell'+(b.opened?' prize-cell-open':''));
+    cell.append(node('span','prize-cell-number',String(b.slot)));
+    cell.append(node('strong',b.opened?'prize-cell-name':'prize-cell-mystery',b.opened?b.prize_name:'🎁'));
+    if(b.opened)cell.append(node('small','prize-cell-winner',b.nickname||''));
+    grid.append(cell);
+  });
+  const last=(prize.boxes||[]).filter(b=>b.opened).sort((a,b)=>(b.award_no||0)-(a.award_no||0))[0];
+  show('screen-prize-reveal',!!last);
+  if(last)setText('screen-prize-reveal',`🎉 ${last.nickname}님 · ${last.slot}번 · ${last.prize_name}!`);
+  const winners=$('screen-prize-winners');winners.replaceChildren();
+  (prize.winners||[]).forEach(w=>winners.append(node('span','prize-roster-chip'+(w.awarded?' is-awarded':''),`${w.rank}위 ${w.nickname}${w.awarded?' ✓':''}`)));
+ }
 }
 
 document.addEventListener('DOMContentLoaded',initialize);

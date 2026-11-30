@@ -197,3 +197,42 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 @keyframes raffle-congrats-rise{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:560px){.raffle-wheel{min-height:170px;padding:26px 10px}.raffle-winners{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.raffle-congrats,.raffle-winner-card{animation:none}}
+
+/* 14단계 · 게임별 시상자 16칸 공통 상품 공개판 */
+.prize-admin-panel{margin:24px 0;padding:24px;border:2px solid rgba(255,202,119,.38);border-radius:23px;background:linear-gradient(145deg,rgba(255,202,119,.075),rgba(17,28,55,.96) 40%);box-shadow:0 16px 48px #0004}
+.prize-admin-panel h3{margin:0 0 8px;font-size:24px;color:#ffe2a9}
+.prize-admin-panel h4{font-size:17px;margin:12px 0 8px}
+.prize-editor{border:1px solid rgba(255,255,255,.14);border-radius:15px;background:rgba(8,16,36,.45);padding:14px;margin:17px 0}
+.prize-editor textarea{display:block;resize:vertical;width:100%;background:#0f1b34;color:#f6f7fb;border:1px solid rgba(209,225,255,.25);border-radius:11px;padding:12px;line-height:1.5;font:inherit;font-size:14px}
+.prize-editor textarea:focus-visible{outline:3px solid #ffc872}
+.prize-editor .action-row{margin-top:10px;align-items:center;flex-wrap:wrap}
+.prize-next-award,.prize-current-winner{font-weight:900;line-height:1.5;text-align:center;padding:15px 13px;border:2px solid rgba(255,205,124,.54);border-radius:16px;background:linear-gradient(110deg,rgba(255,208,122,.18),rgba(68,111,177,.16));color:#ffdfa6;margin:16px auto}
+.prize-next-award{font-size:clamp(15px,2.4vw,20px)}
+.prize-candidates{padding:5px 0 12px}.prize-candidate-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0;padding:10px 14px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);font-size:15px;color:#eef5ff}
+.prize-team-select{background:#1d2c4f;border:1px solid rgba(255,255,255,.4);border-radius:9px;color:#fff;padding:8px;max-width:100%;font-size:15px}
+.prize-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;width:min(100%,1000px);margin:18px auto}
+.prize-cell{aspect-ratio:1.2;min-height:100px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:2px solid #8aadd8;border-radius:17px;background:linear-gradient(147deg,#294a84,#172a53);color:#f8fafc;text-align:center;overflow:hidden;padding:9px;transition:transform .2s,background .25s,border-color .25s;box-shadow:0 9px 22px #0003}
+.prize-cell-number{font-size:clamp(23px,3vw,43px);font-weight:950;line-height:1;font-variant-numeric:tabular-nums;color:#fff}
+.prize-cell-mystery{font-size:clamp(19px,2.1vw,32px)}
+.prize-cell-open{border-color:#ffcc78;background:linear-gradient(145deg,#4a3d48,#655038 45%,#2f4168);box-shadow:0 0 19px #ffc86a42;animation:prize-flip .43s ease-out}
+.prize-cell-open .prize-cell-number{font-size:clamp(14px,1.8vw,24px);color:#fddba0}
+.prize-cell-name{font-size:clamp(13px,1.6vw,23px);line-height:1.17;overflow-wrap:anywhere;word-break:keep-all;color:#fff6df;font-weight:950}
+.prize-cell-winner{font-size:clamp(10px,1.1vw,14px);overflow-wrap:anywhere;word-break:keep-all;color:#dbe8fc}
+.prize-cell:disabled{cursor:default;opacity:1}.prize-grid-admin button.prize-cell:not(:disabled):hover{transform:translateY(-3px);border-color:#ffdd94;filter:brightness(1.18)}
+.prize-grid-admin button.prize-cell:disabled:not(.prize-cell-open){opacity:.67}
+.prize-screen-title{color:#ffe0a5;font-size:clamp(32px,4.5vw,69px);margin:20px 0 5px;text-align:center}
+.screen-prize{width:min(100%,1250px);margin:15px auto;text-align:center;padding-bottom:24px}
+.screen-prize .prize-current-winner{font-size:clamp(18px,2.8vw,35px);margin:15px auto;max-width:1040px}
+.prize-grid-screen{width:min(100%,970px);gap:12px}
+.prize-grid-screen .prize-cell{aspect-ratio:1.45;min-height:107px}
+.prize-grid-screen .prize-cell-number{font-size:clamp(32px,4vw,57px)}
+.prize-grid-screen .prize-cell-name{font-size:clamp(17px,2vw,27px)}
+.prize-grid-screen .prize-cell-open .prize-cell-number{font-size:clamp(16px,1.8vw,24px)}
+.prize-reveal-banner{max-width:960px;margin:12px auto;padding:16px 20px;border-radius:18px;border:2px solid #ffe5aa;background:#3b334e;color:#ffe7a3;font-size:clamp(20px,2.5vw,34px);font-weight:950;animation:prize-flip .55s both}
+.prize-award-roster{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:17px auto}
+.prize-roster-chip{display:inline-flex;padding:8px 13px;border:1px solid #6a8cc0;border-radius:50px;color:#f4f9ff;background:#274061;font-size:clamp(12px,1.3vw,17px);font-weight:700}
+.prize-roster-chip.is-awarded{border-color:#e8c57d;color:#ffebbc;background:#4a3b4d}
+@keyframes prize-flip{from{opacity:.4;transform:rotateY(65deg) scale(.92)}to{opacity:1;transform:rotateY(0deg) scale(1)}}
+@media(max-width:640px){.prize-admin-panel{padding:13px}.prize-grid{gap:6px}.prize-grid-admin .prize-cell{min-height:82px;padding:5px;border-radius:11px}.prize-grid-admin .prize-cell-number{font-size:24px}.prize-grid-admin .prize-cell-open .prize-cell-number{font-size:13px}.prize-grid-admin .prize-cell-name{font-size:12px}.prize-grid-admin .prize-cell-winner{font-size:9px}.prize-next-award{font-size:15px}}
+@media(max-width:850px){.prize-grid-screen{gap:7px}.prize-grid-screen .prize-cell{min-height:84px;border-radius:12px}.prize-grid-screen .prize-cell-name{font-size:clamp(12px,2vw,18px)}.prize-grid-screen .prize-cell-number{font-size:clamp(24px,4vw,42px)}}
+@media(prefers-reduced-motion:reduce){.prize-cell-open,.prize-reveal-banner{animation:none}}

@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>사회자 관리 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=13" defer></script><script src="admin.js?v=13" defer></script></head>
+<script src="app.js?v=14" defer></script><script src="admin.js?v=14" defer></script></head>
 <body data-role="admin"><div class="page-shell">
 <header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label">사회자 모바일</span></header>
 <main class="content-wide">
@@ -158,6 +158,25 @@
  <p id="tug-admin-progress" class="help"></p>
  <div id="tug-admin-results" class="tug-rank-list" hidden></div>
 </div>
+</section>
+<section id="prize-admin-section" class="rps-panel prize-admin-panel" aria-label="16칸 상품 추첨">
+ <h3>🎁 16칸 상품 공개판 · 게임별 시상</h3>
+ <p class="help">게임별 수상자 발표 직후 상품 공개판을 여세요. 1~3위(행운권은 1명 또는 4명)가 순서대로 번호를 부르면 사회자가 아래 칸을 터치합니다. 이미 선택한 상품은 다음 게임에도 열려 있습니다.</p>
+ <div class="prize-editor">
+  <h4>상품명 미리 등록 (A~P 총 16개)</h4>
+  <p class="help">한 줄에 상품명 하나씩, A부터 P 순서로 입력합니다. 처음에는 A~P가 기본입니다. 첫 번째 상품을 공개하기 전까지만 변경할 수 있습니다.</p>
+  <textarea id="prize-catalog-input" rows="5" spellcheck="false" placeholder="A&#10;B&#10;C&#10;...&#10;P"></textarea>
+  <div class="action-row"><button type="button" class="btn btn-outline" id="prize-save-catalog">💾 상품명 16개 저장</button><span id="prize-catalog-state" class="help"></span></div>
+ </div>
+ <div id="prize-candidates" class="prize-candidates"></div>
+ <div class="action-row">
+  <button type="button" class="btn btn-primary" id="prize-prepare">🎁 수상자 확인 후 상품판 열기</button>
+  <button type="button" class="btn btn-outline" id="prize-hide">상품판 닫고 다음 게임</button>
+ </div>
+ <p id="prize-admin-message" class="feedback" role="status"></p>
+ <div id="prize-admin-current" class="prize-next-award">상품 수상자 발표를 기다립니다.</div>
+ <div class="prize-grid prize-grid-admin" id="prize-admin-grid" aria-label="사회자용 상품 번호 1부터 16"></div>
+ <p id="prize-admin-progress" class="help">공개한 상품 0 / 16개</p>
 </section>
 <div class="action-row" style="margin-top:16px"><button id="reset-game" type="button" class="btn btn-outline">↻ 게임 초기화</button><button id="end-event" type="button" class="btn btn-danger">행사 전체 종료</button></div>
 <p id="game-action-message" class="feedback" role="status"></p>

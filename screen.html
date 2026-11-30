@@ -2,10 +2,10 @@
 <html lang="ko"><head>
 <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#111a35" name="theme-color"/><title>행사장 중계 | WONHO PLAY</title>
-<link href="style.css?v=13" rel="stylesheet"/>
+<link href="style.css?v=14" rel="stylesheet"/>
 <script defer="" src="config.js"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer="" src="app.js?v=13"></script><script defer="" src="screen.js?v=13"></script></head>
+<script defer="" src="app.js?v=14"></script><script defer="" src="screen.js?v=14"></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -20,6 +20,16 @@
 <p class="screen-subtitle">함께할 여러분을 기다리고 있습니다</p>
 <div class="screen-arrival-stats"><span>지금까지 입장한 참가자</span><strong id="screen-participant-count">0</strong><span>명</span></div>
 <div aria-label="입장한 참가자 닉네임" aria-live="polite" class="screen-arrivals" id="screen-arrivals"></div>
+</div>
+<div id="screen-prize" class="screen-prize" hidden>
+ <p class="screen-eyebrow">LUCKY PRIZE BOARD</p>
+ <h1 class="prize-screen-title">🎁 행운의 상품을 골라주세요!</h1>
+ <p class="screen-subtitle" id="screen-prize-game">상품 수여 시간</p>
+ <div class="prize-current-winner" id="screen-prize-current">상품 번호를 선택해 주세요.</div>
+ <div class="prize-grid prize-grid-screen" id="screen-prize-grid" aria-label="1부터 16까지 상품 추첨표"></div>
+ <div class="prize-reveal-banner" id="screen-prize-reveal" hidden></div>
+ <p class="screen-subtitle" id="screen-prize-progress">공개된 상품 0 / 16개</p>
+ <div class="prize-award-roster" id="screen-prize-winners"></div>
 </div>
 <div hidden="" id="screen-game">
 <p class="screen-eyebrow">NOW PLAYING</p><div class="screen-icon">✨</div>
