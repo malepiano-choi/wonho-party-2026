@@ -2,11 +2,11 @@
 <html lang="ko"><head>
 <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#111a35" name="theme-color"/><title>행사장 중계 | WONHO PLAY</title>
-<link href="style.css?v=14.3" rel="stylesheet"/>
+<link href="style.css?v=15.0" rel="stylesheet"/>
 <script defer="" src="config.js"></script>
 <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script defer="" src="qr-code-local.js?v=14.3"></script>
-<script defer="" src="app.js?v=14"></script><script defer="" src="screen.js?v=14.3"></script></head>
+<script defer="" src="qr-code-local.js?v=15.0"></script>
+<script defer="" src="app.js?v=15.0"></script><script defer="" src="screen.js?v=15.0"></script></head>
 <body data-role="screen"><div class="screen-page">
 <header class="screen-head"><div class="screen-brand"><span>✦</span> WONHO PLAY</div><div class="screen-live"><span class="pulse"></span><strong id="screen-phase">연결 중</strong></div></header>
 <main class="screen-main">
@@ -14,23 +14,32 @@
 <div class="panel narrow-control" hidden="" id="screen-code-panel" style="margin:20px auto"><h2>행사장 화면 연결</h2>
 <p class="help">사회자 관리 화면의 'PC 중계 화면 열기'를 사용하거나 행사 코드를 입력하세요.</p>
 <form class="page-form" id="screen-code-form"><div class="form-field"><label for="screen-code">행사 코드</label><input class="code-field" id="screen-code" maxlength="32" required=""/></div><button class="btn btn-primary" type="submit">행사 연결</button></form></div>
-<div class="screen-welcome" hidden="" id="screen-waiting">
-<p class="screen-eyebrow">WELCOME TO THE PARTY</p>
-<div class="screen-welcome-emblem">✦</div>
-<h1 id="screen-event-title">행사 이름</h1>
-<p class="screen-subtitle">함께할 여러분을 기다리고 있습니다</p>
-<div class="screen-arrival-stats"><span>지금까지 입장한 참가자</span><strong id="screen-participant-count">0</strong><span>명</span></div>
-<section id="screen-join-qr" class="screen-join-qr" aria-label="참가자 QR코드" hidden>
-  <div id="screen-qr-image" class="screen-qr-image"></div>
-  <div class="screen-qr-copy">
-    <span class="screen-qr-eyebrow">SCAN TO JOIN</span>
-    <h2>휴대전화로 QR코드를 찍고<br>행사에 참여하세요!</h2>
-    <p>닉네임을 입력하면 바로 입장할 수 있습니다.</p>
-    <a id="screen-qr-link" href="#" target="_blank" rel="noopener noreferrer">참가 링크 열기</a>
+<div class="screen-welcome" hidden id="screen-waiting">
+ <div class="screen-welcome-row">
+   <div class="screen-welcome-copy">
+    <p class="screen-eyebrow">WELCOME TO THE PARTY</p>
+    <div class="screen-welcome-emblem">✦</div>
+    <h1 id="screen-event-title">행사 이름</h1>
+    <p class="screen-subtitle">함께할 여러분을 기다리고 있습니다</p>
+    <div class="screen-arrival-stats"><span>지금까지 입장한 참가자</span><strong id="screen-participant-count">0</strong><span>명</span></div>
+   </div>
+   <section id="screen-join-qr" class="screen-join-qr" aria-label="참가자 QR코드" hidden>
+    <div id="screen-qr-image" class="screen-qr-image"></div>
+    <a id="screen-qr-link" class="sr-only" href="#" target="_blank" rel="noopener noreferrer">참가 링크 열기</a>
     <p id="screen-qr-error" class="screen-qr-error" hidden></p>
-  </div>
-</section>
-<div aria-label="입장한 참가자 닉네임" aria-live="polite" class="screen-arrivals" id="screen-arrivals"></div>
+   </section>
+ </div>
+ <div aria-label="입장한 참가자 닉네임" aria-live="polite" class="screen-arrivals" id="screen-arrivals"></div>
+</div>
+<div id="screen-announcement" class="screen-game-intro" hidden>
+  <p class="screen-eyebrow">NEXT GAME</p>
+  <div id="screen-intro-icon" class="screen-icon">✨</div>
+  <h1 id="screen-intro-title">이번 게임</h1>
+  <div id="screen-intro-sentences" class="game-intro-sentences"></div>
+  <p class="intro-await">잠시 후 사회자가 게임을 시작합니다.</p>
+</div>
+<div id="prize-center-pop" class="prize-center-pop" hidden aria-live="polite">
+  <div class="prize-center-card"><span>🎁 당첨 상품 힌트</span><strong id="prize-center-text"></strong></div>
 </div>
 <div id="screen-prize" class="screen-prize" hidden>
  <p class="screen-eyebrow">LUCKY PRIZE BOARD</p>
@@ -43,7 +52,7 @@
  <div class="prize-award-roster" id="screen-prize-winners"></div>
 </div>
 <div hidden="" id="screen-game">
-<p class="screen-eyebrow">NOW PLAYING</p><div class="screen-icon">✨</div>
+<p class="screen-eyebrow">NOW PLAYING</p><div id="screen-game-icon" class="screen-icon">✨</div>
 <h1 id="screen-game-title">게임이 시작되었습니다</h1>
 <div id="screen-generic"><p class="screen-subtitle">진행자의 안내에 따라 참여해 주세요</p>
 <div class="screen-state-box"><strong id="screen-game-phase">진행 중</strong><p>참가 완료 <span id="screen-game-count">0</span>명</p></div></div>
@@ -56,7 +65,7 @@
 <div aria-label="아직 선택하지 않은 참가자" class="screen-arrivals" id="screen-rps-pending"></div>
 </div>
 <div hidden="" id="screen-rps-results">
-<div class="screen-rps-host"><small>컴퓨터의 선택</small><strong id="screen-rps-host">—</strong></div>
+<div class="screen-rps-host"><small>사회자의 선택</small><strong id="screen-rps-host">—</strong></div>
 <div class="screen-rps-pass-count" id="screen-rps-pass-count">통과 0명</div>
 <div aria-label="생존자 명단" class="screen-arrivals" id="screen-rps-winners"></div>
 <p class="screen-rps-result-message" id="screen-rps-result-message"></p>
@@ -96,7 +105,7 @@
 </div>
 </div>
 <div id="screen-bingo" class="screen-bingo" hidden>
-  <p class="rps-kicker">🎯 빙고 · 먼저 5줄을 완성하고 빙고 버튼을 누르세요!</p>
+  <p class="rps-kicker">🎯 빙고 · 먼저 3줄을 완성하고 빙고 버튼을 누르세요!</p>
   <p id="screen-bingo-turn" class="screen-bingo-turn">첫 숫자를 기다립니다…</p>
   <div id="screen-bingo-grid" class="bingo-grid bingo-grid-screen" aria-label="1~25 선택 현황"></div>
   <p id="screen-bingo-progress" class="screen-subtitle">선택된 숫자 0 / 25 · 수상자 0 / 3명</p>
@@ -108,10 +117,10 @@
 <div id="screen-raffle" class="screen-raffle" hidden>
   <p class="rps-kicker">🎁 행운권 추첨</p>
   <p id="screen-raffle-round" class="screen-subtitle">당첨자 추첨을 준비하고 있습니다</p>
-  <div id="screen-raffle-spin" class="raffle-wheel" aria-live="off">
-    <div id="screen-raffle-name" class="raffle-wheel-name">✨ 행운을 빕니다 ✨</div>
+  <div id="screen-raffle-spin" class="raffle-reel-board" aria-live="off">
+    <div id="screen-raffle-slots" class="raffle-slot-grid"></div>
   </div>
-  <p id="screen-raffle-progress" class="screen-subtitle">참가자들의 닉네임이 세 번 지나간 뒤 당첨자가 공개됩니다.</p>
+  <p id="screen-raffle-progress" class="screen-subtitle">추첨기가 돌아간 뒤 당첨자가 공개됩니다.</p>
   <div id="screen-raffle-reveal" hidden>
     <h2 class="screen-sw-emblem">🎉 축하합니다! 행운권 당첨자</h2>
     <div id="screen-raffle-winners" class="raffle-winners"></div>

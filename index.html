@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111a35">
   <title>행사 참가 | WONHO PLAY</title>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=15.0">
   <script src="config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=13" defer></script>
-  <script src="participant.js?v=13" defer></script>
+  <script src="app.js?v=15.0" defer></script>
+  <script src="participant.js?v=15.0" defer></script>
 </head>
 <body data-role="participant">
   <main class="guest-app" id="guest-app">
@@ -25,7 +25,7 @@
     </section>
 
     <section id="lobby-panel" class="guest-lobby" hidden>
-      <p class="guest-kicker">WELCOME</p>
+      <p id="lobby-kicker" class="guest-kicker">WELCOME</p>
       <h1 id="lobby-event-title" class="guest-event-title"></h1>
       <div id="guest-waiting" class="guest-waiting">
         <div class="lobby-welcome">🎉 <strong id="player-name"></strong>님, 반가워요!</div>
@@ -34,8 +34,13 @@
         <div class="lobby-count">참가 완료 <strong id="lobby-count">0</strong><span>명</span></div>
         <div class="lobby-roster" id="lobby-roster" aria-label="입장한 참가자 닉네임"></div>
       </div>
-      <div id="guest-running" class="guest-active" hidden>
-        <div class="active-spark">✨</div>
+      <div id="guest-announcement" class="guest-active game-intro" hidden>
+  <div id="guest-intro-icon" class="active-spark">✨</div><p class="guest-kicker">NEXT GAME</p>
+  <h2 id="guest-intro-title">다음 게임</h2><div class="game-intro-sentences" id="guest-intro-sentences"></div>
+  <p class="intro-await">사회자의 시작 신호를 기다려 주세요.</p>
+</div>
+<div id="guest-running" class="guest-active" hidden>
+        <div id="guest-game-icon" class="active-spark">✨</div>
         <p class="guest-kicker">NOW PLAYING</p>
         <h2 id="guest-game-title">진행 중</h2>
         <div id="guest-generic" class="block-message">진행자의 안내에 따라 참여해 주세요.<br>이 게임의 플레이 기능은 준비 중입니다.</div>
@@ -52,9 +57,12 @@
 <button type="button" class="rps-choice" data-rps-choice="2"><span>✋</span><strong>보</strong></button></div>
 </div>
 <p class="rps-player-message" id="rps-player-message" role="status">진행자의 안내를 기다리는 중…</p>
+<div id="rps-spectator" class="rps-spectator" hidden><h3>👏 이번 라운드에서 탈락했습니다!</h3>
+<p>다른 참가자들의 경기를 함께 응원해 주세요!</p><p id="rps-spectator-status"></p>
+<p>다음 게임에서는 다시 참여할 수 있습니다.</p></div>
 <div id="rps-player-results" hidden>
 <div class="rps-result-hands"><div><small>나의 선택</small><strong id="rps-my-hand">—</strong></div>
-<div><small>컴퓨터</small><strong id="rps-host-hand">—</strong></div></div>
+<div><small>사회자</small><strong id="rps-host-hand">—</strong></div></div>
 <p id="rps-player-result-text" class="rps-player-outcome"></p></div>
 </div>
 
@@ -64,8 +72,8 @@
 <div class="sw-target">목표 시간 <strong id="sw-player-target">7.000초</strong></div>
 <p class="help">화면이 표시되면 측정이 시작됩니다. 경과 시간은 보이지 않습니다.</p>
 <button type="button" id="sw-stop" class="sw-stop-button" disabled>■ 멈추기</button>
-<div class="rps-progress-track"><div id="sw-deadline-progress" class="rps-progress-fill" style="width:100%"></div></div>
-<p class="help" id="sw-remaining">기록 제출 마감까지 40초</p>
+
+<p class="help" id="sw-remaining">15초 뒤에 자동으로 종료됩니다.</p>
 <p id="sw-player-submitted" class="rps-player-outcome" hidden>기록 제출 완료</p>
 </div>
 <p id="sw-player-message" class="rps-player-message" role="status">참가자 기록을 준비하고 있습니다.</p>
@@ -95,12 +103,12 @@
   </div>
 </div>
 <div id="guest-bingo" class="rps-player bingo-player" hidden>
-  <p class="rps-kicker">🎯 5×5 숫자 빙고 · 5줄 완성!</p>
+  <p class="rps-kicker">▦ 5×5 숫자 빙고 · 3줄 완성!</p>
   <div id="bingo-player-turn" class="bingo-current-turn" role="status">선택자를 기다립니다…</div>
   <p class="help" id="bingo-player-help">1부터 25까지 참가자마다 다른 빙고판이 제공됩니다.</p>
   <div id="bingo-player-grid" class="bingo-grid bingo-grid-player" aria-label="내 빙고판"></div>
   <div class="bingo-progress-row">
-    <strong id="bingo-player-lines">완성 0 / 5줄</strong>
+    <strong id="bingo-player-lines">완성 0 / 3줄</strong>
     <span id="bingo-player-count">선택된 숫자 0/25</span>
   </div>
   <button id="bingo-claim" type="button" class="btn btn-primary bingo-claim" hidden disabled>🎉 빙고! 순위 도전</button>
@@ -141,10 +149,10 @@
 </div>
 
       </div>
-      <div id="guest-ended" class="guest-active" hidden>
+      <div id="guest-ended" class="guest-active" hidden><p class="guest-kicker">THANK YOU</p>
         <div class="active-spark">🎊</div>
         <h2>함께해 주셔서 감사합니다!</h2>
-        <p id="guest-end-message">행사가 종료되었습니다.</p>
+        
       </div>
     </section>
   </main>

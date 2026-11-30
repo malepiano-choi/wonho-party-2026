@@ -3,6 +3,8 @@
 'use strict';
 const W=window.WONHO,{ $,setText,show,node,failText,validCode,currentCode }=W;
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
+const {PRESENT,setGameIcon,setGameIntro}=W;
+let lastPrizeRevealNo=0,prizeSeen=false,prizeAnimateTimer=null,raffleReelBoxes=[];
 let client,code='',timer=null,rpsTimer=null,previousNames=[],activeRps=false,rps=null,fetchAt=0,loadingRps=false,lastPendingKey='';
 let activeSw=false,sw=null,loadingSw=false,lastSwPendingKey='';
 let activeTug=false,tug=null,tugFetchAt=0,loadingTug=false;
@@ -72,6 +74,8 @@ async function refresh(){
     const names=Array.isArray(data.nicknames)?data.nicknames:[];
     const prizeActive=await refreshPrize();
     const ended=data.status==='ended';
+    let announcement=null;
+    if(!ended&&data.game_phase==='waiting'){try{const {data:found,error:ee}=await client.rpc('party_game_announcement',{p_join_code:code});if(ee)throw ee;announcement=found;}catch(e){console.warn('게임 공개 조회 문제',e);}}
     const playing=!ended&&!!data.game_key&&['collecting','revealing','results'].includes(data.game_phase);
     activeRps=playing&&data.game_key==='rps';
     activeSw=playing&&data.game_key==='stopwatch';
@@ -79,13 +83,15 @@ async function refresh(){
     activeTug=playing&&data.game_key==='tug';
     activeBingo=playing&&data.game_key==='bingo';
     activeRaffle=playing&&data.game_key==='raffle';
-    show('screen-waiting',!ended&&!playing&&!prizeActive);show('screen-game',playing&&!prizeActive);show('screen-prize',prizeActive);show('screen-ended',ended);
-    setText('screen-phase',ended?'행사 종료':prizeActive?'상품 수여 중':playing?'진행 중':'행사 준비');
+    show('screen-announcement',!!announcement&&!playing&&!prizeActive);
+    show('screen-waiting',!ended&&!playing&&!prizeActive&&!announcement);show('screen-game',playing&&!prizeActive);show('screen-prize',prizeActive);show('screen-ended',ended);
+    setText('screen-phase',ended?'행사 종료':prizeActive?'상품 수여 중':playing?'진행 중':announcement?'게임 소개':'행사 준비');
+    if(announcement){setText('screen-intro-title',PRESENT[announcement.game_key]?.name||announcement.game_key);setGameIcon($('screen-intro-icon'),announcement.game_key);setGameIntro($('screen-intro-sentences'),announcement.game_key);}
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
     if(!ended&&!playing&&!prizeActive)renderJoinQr(code);
     renderArrivals(names);
     if(playing){
-      setText('screen-game-title',data.game_title);
+      setText('screen-game-title',PRESENT[data.game_key]?.name||data.game_title);setGameIcon($('screen-game-icon'),data.game_key);
       setText('screen-game-count',data.participant_count??names.length);
       setText('screen-game-phase',data.game_phase==='results'?'결과 발표':'선택 중');
       show('screen-rps',activeRps);show('screen-stopwatch',activeSw);show('screen-quiz',activeQuiz);show('screen-tug',activeTug);show('screen-bingo',activeBingo);show('screen-raffle',activeRaffle);show('screen-generic',!activeRps&&!activeSw&&!activeQuiz&&!activeTug&&!activeBingo&&!activeRaffle);
@@ -158,7 +164,7 @@ async function refreshSw(){
 function renderSw(){
   if(!sw)return;
   const collecting=sw.status==='collecting';
-  setText('screen-sw-round',sw.mode==='practice'?'연습 게임 · 목표 7.000초 · 시상 제외':'본게임 1회 · 목표 10.000초 · 상위 3명 선발');
+  setText('screen-sw-round',sw.mode==='practice'?'연습 게임 · 목표 7.000초':'본게임 1회 · 목표 10.000초 · 상위 3명 선발');
   setText('screen-sw-target',(Number(sw.target_ms|| (sw.mode==='practice'?7000:10000))/1000).toFixed(3)+'초');
   show('screen-sw-collecting',collecting);show('screen-sw-results',!collecting);
   if(collecting){
@@ -174,7 +180,7 @@ function renderSw(){
   }else{
     const wrap=$('screen-sw-ranking');wrap.replaceChildren();
     const results=(sw.results||[]).slice(0,3);
-    results.forEach(x=>wrap.append(node('div','screen-sw-rank',`${x.rank}위  ${x.nickname}  ·  ${(x.elapsed_ms/1000).toFixed(3)}초  ·  오차 ${(Math.abs(x.elapsed_ms-(sw.target_ms||(sw.mode==='practice'?7000:10000)))/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
+    results.forEach(x=>wrap.append(node('div','screen-sw-rank',`${x.rank}위  ${x.nickname}  ·  ${(x.elapsed_ms/1000).toFixed(3)}초${x.winner?' 🏆':''}`)));
     if(!results.length)wrap.append(node('span','roster-empty','제출된 기록이 없습니다.'));
     setText('screen-sw-result-message',sw.mode==='practice'?'연습 결과입니다. 본게임에서는 모두 다시 시작합니다.':'🏆 최종 상위 3명 선정!');
   }
@@ -224,7 +230,7 @@ function renderQuiz(){
      fill.style.width=`${quiz.answered?count/quiz.answered*100:0}%`;track.append(fill);line.append(track);
      line.append(node('span','',`${count}명`));votes.append(line);
    });
-   setText('screen-quiz-leader-label',quiz.finished?'🏆 AI 퀴즈 최종 1·2·3위':'🏆 현재 상위 순위');
+   setText('screen-quiz-leader-label',quiz.finished?'🏆 도전 원호벨! 최종 1·2·3위':'🏆 현재 상위 순위');
    const leaders=$('screen-quiz-leaders');leaders.replaceChildren();
    show('screen-quiz-leaders',!quiz.finished);
    show('screen-quiz-podium',!!quiz.finished);
@@ -251,7 +257,7 @@ async function refreshTug(){
  try{const {data,error}=await client.rpc('party_tug_public_state',{p_join_code:code});
   if(error)throw error;if(!activeTug||!data)return;
   tug=data;tugFetchAt=performance.now();renderTug();
- }catch(err){setText('screen-message','줄다리기 중계 오류: '+failText(err));}
+ }catch(err){setText('screen-message','셋이서 하나되어 중계 오류: '+failText(err));}
  finally{loadingTug=false;}
 }
 function tugStartLeft(){return tug?Number(tug.starts_in_ms||0)-(performance.now()-tugFetchAt):0;}
@@ -259,16 +265,16 @@ function tugEndLeft(){return tug?Number(tug.ends_in_ms||0)-(performance.now()-tu
 function renderTugClock(){
  if(!tug)return;
  const a=tugStartLeft(),b=tugEndLeft();
- const v=tug.status==='revealed'?'🏆 결과 발표':a>3000?'준비':a>0?String(Math.max(1,Math.ceil(a/1000))):b>0?a>-650?'GO!':`${(b/1000).toFixed(1)}초`:'종료!';
+ const v=tug.status==='revealed'?'':a>3000?'준비':a>0?String(Math.max(1,Math.ceil(a/1000))):b>0?a>-650?'GO!':`${(b/1000).toFixed(1)}초`:'종료!';
  setText('screen-tug-clock',v);
 }
 function renderTug(){
  if(!tug)return;
  const practice=tug.mode==='practice';
- setText('screen-tug-mode',practice?'🎮 7초 연습 줄다리기':'🏆 10초 본게임 줄다리기');
+ setText('screen-tug-mode',practice?'🎮 7초 연습 게임':'🏆 10초 본게임');
  const revealed=tug.status==='revealed';
  show('screen-tug-results',revealed);
- setText('screen-tug-progress',revealed?'팀원별 길이와 환산 점수를 공개합니다.':`${tug.participants}명이 ${tug.team_count}팀으로 대결 중!`);
+ setText('screen-tug-progress',revealed?'':`${tug.participants}명이 ${tug.team_count}팀으로 대결 중!`);
  if(revealed){
   const wrap=$('screen-tug-top3');wrap.replaceChildren();
   (tug.top3||[]).forEach(t=>{
@@ -344,49 +350,46 @@ function raffleAnimationTick(){
  const ms=Number(raffle.spin_duration_ms||7000);
  const left=Math.max(0,Number(raffle.milliseconds_until_reveal||0)-(performance.now()-raffleFetchAt));
  const fraction=Math.max(0,Math.min(1,(ms-left)/ms));
- const items=raffle.eligible_names||[];
- // 시작은 빠르게, 종료에 가까울수록 천천히. 정확히 3회 전체 목록을 훑습니다.
- const advanced=1-Math.pow(1-fraction,2.5);
- if(items.length){
-   const step=Math.min(items.length*3-1,Math.floor(advanced*items.length*3));
-   const name=items[step%items.length];
-   setText('screen-raffle-name',name);
-   setText('screen-raffle-progress',`🎲 ${raffle.draw_no}회차 ${raffle.requested_count}명 추첨 중 · 공개까지 ${(left/1000).toFixed(1)}초`);
- }
- if(left<=0){stopRaffleAnimation();
-   if(!raffleRefreshPending){raffleRefreshPending=true;void refreshRaffle().finally(()=>{raffleRefreshPending=false;});}
-   return;
- }
+ const names=raffle.eligible_names||[];
+ const turns=1-Math.pow(1-fraction,2.7);
+ const step=Math.max(0,Math.floor(turns*names.length*3));
+ raffleReelBoxes.forEach((el,i)=>{
+   if(names.length)el.textContent=names[(step+i*11)%names.length];
+ });
+ setText('screen-raffle-progress',`🎱 ${raffle.draw_no}회차 · 발표까지 ${(left/1000).toFixed(1)}초`);
+ if(left<=0){stopRaffleAnimation();if(!raffleRefreshPending){raffleRefreshPending=true;void refreshRaffle().finally(()=>{raffleRefreshPending=false;});}return;}
  raffleFrame=requestAnimationFrame(raffleAnimationTick);
 }
 function renderRaffle(){
  if(!raffle)return;
  setText('screen-raffle-round',`${raffle.draw_no}회차 · 이번 추첨 ${raffle.requested_count}명 · 남은 미당첨자 ${raffle.remaining_count}명`);
- const spinning=raffle.status==='spinning';
- show('screen-raffle-spin',spinning);
- show('screen-raffle-reveal',!spinning);
+ const spinning=raffle.status==='spinning';show('screen-raffle-spin',spinning);show('screen-raffle-reveal',!spinning);
  if(spinning){
-  if(!raffleAnimation){
-   raffleAnimation={id:raffle.draw_id};
-   if(raffleFrame)cancelAnimationFrame(raffleFrame);
-   raffleFrame=requestAnimationFrame(raffleAnimationTick);
-  }
+   if(!raffleAnimation||raffleAnimation.id!==raffle.draw_id){
+     stopRaffleAnimation();raffleAnimation={id:raffle.draw_id};
+     const grid=$('screen-raffle-slots');grid.replaceChildren();raffleReelBoxes=[];
+     for(let i=0;i<Math.max(1,Math.min(16,raffle.requested_count||1));i++){
+       const slot=node('div','raffle-slot-machine');slot.append(node('span','raffle-slot-label',`LUCKY ${i+1}`));
+       const text=node('strong','raffle-slot-name','행운 추첨 중');slot.append(text);
+       grid.append(slot);raffleReelBoxes.push(text);
+     }
+     raffleFrame=requestAnimationFrame(raffleAnimationTick);
+   }
  }else{
-  stopRaffleAnimation();
-  const wrap=$('screen-raffle-winners');wrap.replaceChildren();
-  (raffle.draw_winners||[]).forEach((w,i)=>{
-    const item=node('div','raffle-winner-card');item.style.animationDelay=`${i*90}ms`;
-    item.append(node('span','raffle-winner-rank',`${raffle.draw_no}회차 · 당첨 ${i+1}`),node('strong','',w.nickname));wrap.append(item);
-  });
-  setText('screen-raffle-progress',raffle.status==='finished'?'🎊 행운권 추첨이 종료됐습니다.':'🎊 추첨 완료! 다음 회차에는 기존 당첨자가 제외됩니다.');
+   stopRaffleAnimation();
+   const wrap=$('screen-raffle-winners');wrap.replaceChildren();
+   (raffle.draw_winners||[]).forEach((w,i)=>{
+     const item=node('div','raffle-winner-card');item.style.animationDelay=`${i*90}ms`;
+     item.append(node('span','raffle-winner-rank',`${raffle.draw_no}회차 · 당첨 ${i+1}`),node('strong','',w.nickname));wrap.append(item);
+   });
+   setText('screen-raffle-progress',raffle.status==='finished'?'🎊 행운권 추첨이 종료됐습니다.':'🎊 추첨 완료! 다음 회차에는 기존 당첨자가 제외됩니다.');
  }
  const hist=$('screen-raffle-history');hist.replaceChildren();
  (raffle.all_winners||[]).forEach(w=>hist.append(node('span','raffle-history-chip',`${w.draw_no}회차 · ${w.nickname}`)));
 }
 
-
 // 14단계 · 전 게임 공통 공개형 16칸 상품판
-const PRIZE_SCREEN_NAMES={rps:'가위바위보',stopwatch:'시간을 잡아라',quiz:'AI 퀴즈',tug:'팀 줄다리기',bingo:'빙고',raffle:'행운권 추첨'};
+const PRIZE_SCREEN_NAMES={rps:'가위바위보',stopwatch:'10초 맞추기',quiz:'도전 원호벨!',tug:'셋이서 하나되어',bingo:'빙고',raffle:'행운권 추첨'};
 async function refreshPrize(){
  try{
   const {data,error}=await client.rpc('party_prize_public_state',{p_join_code:code});
@@ -396,11 +399,16 @@ async function refreshPrize(){
   return !!data?.visible;
  }catch(e){setText('screen-message','상품판 확인 오류: '+failText(e));return false;}
 }
+function showPrizePopup(prizeName){
+ if(prizeAnimateTimer)clearTimeout(prizeAnimateTimer);setText('prize-center-text',prizeName);show('prize-center-pop',true);
+ prizeAnimateTimer=setTimeout(()=>{show('prize-center-pop',false);prizeAnimateTimer=null;},2800);
+}
 function renderPrizeScreen(){
  if(!prize?.visible)return;
+ if(!prizeSeen){lastPrizeRevealNo=Number(prize.total_opened||0);prizeSeen=true;}
  const next=prize.next_winner;
  setText('screen-prize-game',`${PRIZE_SCREEN_NAMES[prize.game_key]||'게임'} · 상품 수상자 ${prize.winners?.length||0}명`);
- setText('screen-prize-current',next?`🎤 ${next.nickname}님 차례입니다! ${next.team_note?`(${next.team_note}) `:''}${next.rank}위 수상자 · 원하는 번호를 불러주세요!`:'🎊 이번 게임의 상품 수여가 모두 끝났습니다!');
+ setText('screen-prize-current',next?`🎤 ${next.nickname}님 차례입니다!\n원하는 번호를 불러주세요!`:'🎊 이번 게임의 상품 수여가 모두 끝났습니다!');
  setText('screen-prize-progress',`공개한 상품 ${prize.total_opened} / 16개 · 남은 상품 ${prize.total_remaining}개`);
  const key=JSON.stringify({boxes:prize.boxes,winners:prize.winners,next});
  if(key!==lastPrizeKey){
@@ -415,7 +423,7 @@ function renderPrizeScreen(){
   });
   const last=(prize.boxes||[]).filter(b=>b.opened).sort((a,b)=>(b.award_no||0)-(a.award_no||0))[0];
   show('screen-prize-reveal',!!last);
-  if(last)setText('screen-prize-reveal',`🎉 ${last.nickname}님 · ${last.slot}번 · ${last.prize_name}!`);
+  if(last){setText('screen-prize-reveal',`🎉 ${last.nickname}님 · ${last.slot}번 · ${last.prize_name}!`);if(Number(last.award_no||0)>lastPrizeRevealNo){showPrizePopup(last.prize_name);lastPrizeRevealNo=Number(last.award_no||0);}}
   const winners=$('screen-prize-winners');winners.replaceChildren();
   (prize.winners||[]).forEach(w=>winners.append(node('span','prize-roster-chip'+(w.awarded?' is-awarded':''),`${w.rank}위 ${w.nickname}${w.awarded?' ✓':''}`)));
  }

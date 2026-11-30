@@ -3,6 +3,8 @@
 'use strict';
 const W=window.WONHO,{ $,setText,show,node,notice,failText,storage,validCode,currentCode }=W;
 const HAND=['✌️ 가위','✊ 바위','✋ 보'];
+const {PRESENT,setGameIcon,setGameIntro}=W;
+let connectFailures=0;
 let client,session=null,me=null,joinCode='',pollTimer=null,eventChannel=null,rpsTimer=null;
 let loading=false,previousRoster='',rps=null,fetchAt=0,selecting=false,autoSentFor='';
 let sw=null,swFetchAt=0,swRoundId='',swStartMono=0,swSubmitting=false;
@@ -94,10 +96,15 @@ async function refresh(){
     const names=Array.isArray(data.nicknames)?data.nicknames:[];
     setText('lobby-count',data.participant_count??names.length);drawRoster(names);
     const ended=data.status==='ended';
+    let announcement=null;
+    if(!ended&&data.game_phase==='waiting'){try{announcement=await rpc('party_game_announcement',{p_join_code:joinCode});}catch(e){console.warn('게임 안내 조회 문제',e);}}
     const playing=!ended&&!!data.game_key&&['collecting','revealing','results'].includes(data.game_phase);
-    show('guest-ended',ended);show('guest-running',playing);show('guest-waiting',!ended&&!playing);
+    show('guest-ended',ended);show('guest-announcement',!!announcement&&!playing);
+    show('guest-running',playing);show('guest-waiting',!ended&&!playing&&!announcement);
+    setText('lobby-kicker',ended?'THANK YOU':'WELCOME');
+    if(announcement){setGameIcon($('guest-intro-icon'),announcement.game_key);setText('guest-intro-title',PRESENT[announcement.game_key]?.name||announcement.game_key);setGameIntro($('guest-intro-sentences'),announcement.game_key);} 
     if(playing){
-      setText('guest-game-title',data.game_title);
+      setText('guest-game-title',PRESENT[data.game_key]?.name||data.game_title);setGameIcon($('guest-game-icon'),data.game_key);
       const isRps=data.game_key==='rps';
       const isSw=data.game_key==='stopwatch';
       const isQuiz=data.game_key==='quiz';
@@ -112,8 +119,9 @@ async function refresh(){
       if(isBingo)await refreshBingo();else bingo=null;
       if(isRaffle)await refreshRaffle();else raffle=null;
     }else {rps=null;sw=null;quiz=null;tug=null;bingo=null;raffle=null;}
-    if(ended)setText('guest-end-message',data.display_message||'행사가 종료되었습니다.');
-  }catch(err){notice('대기실 업데이트 실패: '+failText(err),'error');}
+    if(ended)notice('');
+    connectFailures=0;notice('');
+  }catch(err){connectFailures++;if(connectFailures>=3)notice('연결이 불안정합니다. 자동으로 다시 연결하고 있습니다.','error');}
 }
 let fetchingRps=false;
 async function refreshRps(){
@@ -125,7 +133,7 @@ async function refreshRps(){
     rps=data;fetchAt=performance.now();
     if(changed)autoSentFor='';
     renderRps();
-  }catch(err){setText('rps-player-message','연결 오류: '+failText(err));}
+  }catch(err){console.warn('가위바위보 상태 재조회:',failText(err));}
   finally{fetchingRps=false;}
 }
 function left(){return rps?Math.max(0,Number(rps.seconds_remaining||0)-(performance.now()-fetchAt)/1000):0;}
@@ -146,8 +154,11 @@ function renderRps(){
   setText('rps-player-round',practice?'연습 게임 (탈락 없음)':`본게임 ${rps.round_number}라운드${rps.attempt_no>1?` · 재경기 ${rps.attempt_no}회차`:''}`);
   setText('rps-player-eligible',`이번 라운드 ${rps.total}명 참가`);
   const collecting=rps.status==='collecting';
-  show('rps-player-collecting',collecting);
-  show('rps-player-results',!collecting);
+  const out=!practice&&!rps.replay_required&&(collecting?!rps.eligible:!rps.my_passed);
+  show('rps-spectator',out);
+  show('rps-player-collecting',collecting&&!out);
+  show('rps-player-results',!collecting&&!out);
+  if(out){setText('rps-spectator-status',rps.final_three?'🏆 최종 3명의 수상자가 결정됐습니다! 다음 게임을 기다려 주세요.':`현재 본게임 ${rps.round_number}라운드 · 남은 참가자 ${rps.total}명`);}
   const canChoose=collecting&&rps.eligible&&!rps.submitted&&left()>0&&!selecting;
   document.querySelectorAll('[data-rps-choice]').forEach(b=>b.disabled=!canChoose);
   if(collecting){
@@ -161,7 +172,7 @@ function renderRps(){
     if(practice)setText('rps-player-result-text',rps.eligible?(rps.my_passed?'연습 통과! 본게임에서는 모두 다시 시작합니다.':'연습에서는 탈락하지 않습니다. 본게임을 기다려 주세요.'):'연습 종료');
     else if(rps.final_three)setText('rps-player-result-text',rps.my_passed?'🏆 최종 3인에 선정되었습니다!':'최종 우승자 3명이 결정되었습니다.');
     else if(rps.replay_required)setText('rps-player-result-text','생존자가 3명보다 적어 직전 라운드 전원이 재경기합니다.');
-    else if(!rps.eligible)setText('rps-player-result-text','다음 게임을 기다려 주세요.');
+    else if(!rps.eligible)setText('rps-player-result-text','이번 라운드에서 탈락했습니다. 다음 게임을 기다려 주세요.');
     else setText('rps-player-result-text',rps.my_passed?'🎉 통과! 다음 라운드를 기다려 주세요.':'이번 라운드에서 탈락했습니다. 다음 게임을 기다려 주세요.');
   }
   renderClock();
@@ -207,36 +218,34 @@ function swTime(){return Math.max(0,Math.round(performance.now()-swStartMono));}
 function renderSwClock(){
   if(!sw)return;
   const collecting=sw.status==='collecting',ms=swTime(),secondsLeft=Math.max(0,Number(sw.seconds_remaining||0)-(performance.now()-swFetchAt)/1000);
-  const cutoff=collecting&&(secondsLeft<=0||ms>30000);
+  const cutoff=collecting&&(secondsLeft<=0||ms>15000);
   $('sw-stop').disabled=!collecting||sw.submitted||swSubmitting||cutoff;
-  if(collecting&&!sw.submitted){
-    setText('sw-player-message',cutoff?'기록 제출 시간이 마감되었습니다.':swSubmitting?'기록을 제출하고 있습니다.':`눈을 감고 ${(Number(sw.target_ms|| (sw.mode==='practice'?7000:10000))/1000).toFixed(3)}초를 느껴 보세요. 정확하다고 생각하면 멈추기를 누르세요!`);
-    setText('sw-remaining',Math.ceil(secondsLeft)+'초 남음 (제출 마감까지)');
-    $('sw-deadline-progress').style.width=`${Math.min(100,secondsLeft/40*100)}%`;
+  if(collecting){
+    setText('sw-remaining','15초 뒤에 자동으로 종료됩니다.');
+    setText('sw-player-message',sw.submitted?'기록 제출 완료! 결과 공개를 기다려 주세요.':cutoff?'기록 제출 시간이 종료됐습니다.':swSubmitting?'기록 제출 중…':'');
   }
 }
 function renderSw(){
   if(!sw)return;
   const collecting=sw.status==='collecting';
-  setText('sw-player-round',sw.mode==='practice'?'연습 게임 · 목표 7.000초 (시상 제외)':'본게임 1회 · 목표 10.000초');
+  setText('sw-player-round',sw.mode==='practice'?'연습 게임 · 목표 7.000초':'본게임 1회 · 목표 10.000초');
   setText('sw-player-target',(Number(sw.target_ms|| (sw.mode==='practice'?7000:10000))/1000).toFixed(3)+'초');
   show('sw-player-collecting',collecting);show('sw-player-results',!collecting);
   if(collecting){
     show('sw-player-submitted',sw.submitted);
-    if(sw.submitted)setText('sw-player-submitted',`기록 제출 완료! ${(sw.my_elapsed_ms/1000).toFixed(3)}초 · 결과 공개 대기`);
+    if(sw.submitted)setText('sw-player-submitted','기록 제출 완료! 결과 공개를 기다려 주세요.');
     renderSwClock();
   }else{
     const v=sw.my_elapsed_ms;
     setText('sw-player-result-record',v==null?'미제출':(v/1000).toFixed(3)+'초');
-    setText('sw-player-result-info',v==null?'이번 회차에 기록을 제출하지 않았습니다.':
-      sw.mode==='practice'?`연습 ${sw.my_rank||'-'}위 · 목표 ${(sw.target_ms/1000).toFixed(3)}초 · 오차 ${(Math.abs(v-sw.target_ms)/1000).toFixed(3)}초 (시상 제외)`: 
-        `본게임 ${sw.my_rank||'-'}위 · 목표 10.000초 · 오차 ${(Math.abs(v-sw.target_ms)/1000).toFixed(3)}초 · ${sw.my_winner?'🏆 수상자입니다!':'다음 게임에도 참여해 주세요.'}`);
+    setText('sw-player-result-info',v==null?'이번 회차에 기록을 제출하지 않았습니다.':(sw.mode==='main'&&sw.my_winner?'🏆 최종 수상자입니다!':''));
+    setText('sw-player-message','');
   }
 }
 async function submitStopwatch(){
   if(!sw||sw.status!=='collecting'||sw.submitted||swSubmitting)return;
   const elapsed=swTime();
-  if(elapsed>30000){setText('sw-player-message','30초를 넘겨 기록이 유효하지 않습니다.');return;}
+  if(elapsed>15000){setText('sw-player-message','15초가 지나 기록 제출 시간이 종료됐습니다.');return;}
   swSubmitting=true;$('sw-stop').disabled=true;
   try{
     const result=await rpc('party_stopwatch_submit',{p_round_id:sw.round_id,p_elapsed_ms:elapsed});
@@ -321,7 +330,7 @@ async function refreshTug(){
    tugSentTaps=Number(d.my_saved_taps||0);
   }else {tugSentTaps=Math.max(tugSentTaps,Number(d.my_saved_taps||0));tugTaps=Math.max(tugTaps,tugSentTaps);}
   tug=d;tugFetchAt=performance.now();renderTug();
- }catch(err){setText('tug-player-message','줄다리기 연결 오류: '+failText(err));}
+ }catch(err){setText('tug-player-message','셋이서 하나되어 연결 오류: '+failText(err));}
  finally{tugLoading=false;}
 }
 function tugStartLeft(){return tug?Number(tug.starts_in_ms||0)-(performance.now()-tugFetchAt):0;}
@@ -333,7 +342,7 @@ function tapTug(e){
  tugTaps++;storage.set('wonho_tug_'+tugRoundId,tugTaps);
  setText('tug-my-cm',`${(tugTaps*5).toLocaleString('ko-KR')}cm`);
  setText('tug-my-taps',`(${tugTaps}회)`);
- $('tug-rope').style.transform=`translateY(${Math.min(220,tugTaps*2)}px)`;
+ $('tug-rope').style.setProperty('--rope-pull',Math.min(220,tugTaps*2)+'px');
  if(tugTaps%4===0&&navigator.vibrate)navigator.vibrate(7);
 }
 async function flushTug(final=false){
@@ -372,9 +381,10 @@ function renderTug(){
  setText('tug-player-mode',practice?'🎮 7초 연습 게임':'🏆 10초 본게임');
  setText('tug-team-title',`${tug.team_no}팀 · ${tug.team_size}명`);
  setText('tug-teammates','팀원: '+(tug.teammates||[]).join(' · '));
+ $('tug-arena').style.setProperty('--team-rope-color', ['#9bd9ff','#ffac83','#ffe28b','#82e9b2','#caacff','#ff9fc6','#a6d1e9','#ffbb6c'][Math.abs(Number(tug.team_no||1)-1)%8]);
  setText('tug-my-cm',`${(tugTaps*5).toLocaleString('ko-KR')}cm`);
  setText('tug-my-taps',`(${tugTaps}회)`);
- $('tug-rope').style.transform=`translateY(${Math.min(220,tugTaps*2)}px)`;
+ $('tug-rope').style.setProperty('--rope-pull',Math.min(220,tugTaps*2)+'px');
  const revealed=tug.status==='revealed';show('tug-player-results',revealed);
  show('tug-arena',!revealed);
  if(revealed){
@@ -429,7 +439,7 @@ function renderBingo(){
    else if(mine)b.addEventListener('click',()=>chooseBingo(n));
    grid.append(b);
  });
- setText('bingo-player-lines',`완성 ${bingo.completed_lines}줄 (빙고 기준 5줄)${bingo.completed_lines>=5?' · 빙고 가능!':''}`);
+ setText('bingo-player-lines',`완성 ${bingo.completed_lines}줄 (빙고 기준 3줄)${bingo.completed_lines>=3?' · 빙고 가능!':''}`);
  setText('bingo-player-count',`선택된 숫자 ${bingo.called_count}/25`);
  const canClaim=bingo.can_claim&&!bingoBusy&&!finished;
  show('bingo-claim',canClaim);$('bingo-claim').disabled=!canClaim;
