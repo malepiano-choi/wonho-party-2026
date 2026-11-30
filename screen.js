@@ -377,7 +377,7 @@ function renderPrizeScreen(){
  if(!prize?.visible)return;
  const next=prize.next_winner;
  setText('screen-prize-game',`${PRIZE_SCREEN_NAMES[prize.game_key]||'게임'} · 상품 수상자 ${prize.winners?.length||0}명`);
- setText('screen-prize-current',next?`🎤 ${next.rank}위 ${next.nickname}님, 원하는 번호를 불러주세요!`:'🎊 이번 게임의 상품 수여가 모두 끝났습니다!');
+ setText('screen-prize-current',next?`🎤 ${next.nickname}님 차례입니다! ${next.team_note?`(${next.team_note}) `:''}${next.rank}위 수상자 · 원하는 번호를 불러주세요!`:'🎊 이번 게임의 상품 수여가 모두 끝났습니다!');
  setText('screen-prize-progress',`공개한 상품 ${prize.total_opened} / 16개 · 남은 상품 ${prize.total_remaining}개`);
  const key=JSON.stringify({boxes:prize.boxes,winners:prize.winners,next});
  if(key!==lastPrizeKey){

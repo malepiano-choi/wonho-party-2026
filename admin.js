@@ -600,7 +600,7 @@ function renderPrizeAdmin(){
       pendingWrap.append(line);
     });
   }else pendingWrap.append(node('p','help','게임의 최종 수상자가 확정되면 이곳에 자동으로 나타납니다. 일반 게임은 3명, 행운권은 1명 또는 4명입니다.'));
-  setText('prize-admin-current',prize?.visible?(next?`📣 ${PRIZE_GAME_NAMES[prize.game_key]} · ${next.rank}위 ${next.nickname}님, 1~16번 중 닫힌 번호를 불러 주세요.`:'🎉 이번 게임의 상품 지급이 모두 끝났습니다. 「상품판 닫고 다음 게임」을 눌러 주세요.'):'상품판을 열면 16칸이 중계 PC에 표시됩니다.');
+  setText('prize-admin-current',prize?.visible?(next?`📣 ${next.nickname}님 차례입니다! ${next.team_note?`(${next.team_note}) `:''}${next.rank}위 수상자 · 1~16번 중 닫힌 번호를 불러 주세요.`:'🎉 이번 게임의 상품 지급이 모두 끝났습니다. 「상품판 닫고 다음 게임」을 눌러 주세요.'):'상품판을 열면 16칸이 중계 PC에 표시됩니다.');
   const grid=$('prize-admin-grid');grid.replaceChildren();
   boxes.forEach(b=>{
     const x=node('button','prize-cell'+(b.opened?' prize-cell-open':''));x.type='button';
