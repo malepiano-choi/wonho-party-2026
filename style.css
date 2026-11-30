@@ -236,3 +236,79 @@ body[data-role="participant"]{background:radial-gradient(ellipse 95% 52% at 50% 
 @media(max-width:640px){.prize-admin-panel{padding:13px}.prize-grid{gap:6px}.prize-grid-admin .prize-cell{min-height:82px;padding:5px;border-radius:11px}.prize-grid-admin .prize-cell-number{font-size:24px}.prize-grid-admin .prize-cell-open .prize-cell-number{font-size:13px}.prize-grid-admin .prize-cell-name{font-size:12px}.prize-grid-admin .prize-cell-winner{font-size:9px}.prize-next-award{font-size:15px}}
 @media(max-width:850px){.prize-grid-screen{gap:7px}.prize-grid-screen .prize-cell{min-height:84px;border-radius:12px}.prize-grid-screen .prize-cell-name{font-size:clamp(12px,2vw,18px)}.prize-grid-screen .prize-cell-number{font-size:clamp(24px,4vw,42px)}}
 @media(prefers-reduced-motion:reduce){.prize-cell-open,.prize-reveal-banner{animation:none}}
+
+
+/* WONHO PLAY 14.3 — 관리자 시작 화면 디자인 (실제 로그인 폼 유지) */
+body[data-role="admin"]{
+ background:
+ radial-gradient(ellipse 46% 48% at 94% 44%,rgba(17,92,239,.69),transparent 78%),
+ radial-gradient(ellipse 30% 48% at -7% 68%,rgba(3,103,226,.56),transparent 80%),
+ radial-gradient(ellipse 58% 30% at 53% 112%,rgba(21,63,206,.7),transparent 84%),
+ linear-gradient(120deg,#030d29 1%,#091a49 55%,#07173a 100%);
+ background-attachment:fixed;
+}
+body[data-role="admin"] .page-shell{max-width:none;min-height:100vh;padding:0 clamp(18px,3.1vw,60px);display:flex;flex-direction:column}
+body[data-role="admin"] .topbar{min-height:91px;align-items:center;padding:0 7px;border-bottom:1px solid rgba(196,217,255,.2)}
+body[data-role="admin"] .brand{font-size:clamp(18px,2vw,24px);letter-spacing:.3px;gap:15px}
+body[data-role="admin"] .brand b{color:#fff}
+body[data-role="admin"] .brand small{font-size:12px;letter-spacing:0;color:#b7c8e7}
+body[data-role="admin"] .brand-symbol{border-radius:12px;width:56px;height:56px;background:linear-gradient(135deg,#ffb78b,#ff917f);color:#102449;font-size:29px}
+body[data-role="admin"] .mode-label{font-size:14px;color:#f3f7ff;padding:11px 18px;border:2px solid #a6c5fa;border-radius:18px;background:rgba(120,160,225,.12)}
+body[data-role="admin"] .content-wide{max-width:1150px;width:100%;flex:1}
+body[data-role="admin"] .page-title{text-align:center;font-size:clamp(34px,4.6vw,56px);line-height:1.18;margin:33px 0 13px;font-weight:950;text-shadow:0 4px 15px rgba(0,0,0,.22)}
+body[data-role="admin"] .content-wide>.help{font-size:clamp(13px,1.55vw,19px);color:#d6e3ff;line-height:1.65;margin:8px auto 30px;text-align:center}
+body[data-role="admin"] #system-notice{margin:14px auto 29px;max-width:875px;border:2px solid #427ddd;padding:18px 23px;border-radius:20px;background:linear-gradient(100deg,rgba(31,75,146,.76),rgba(34,73,147,.47));box-shadow:0 12px 45px rgba(0,20,90,.14);font-size:clamp(14px,1.5vw,19px);font-weight:760;color:#ecf5ff}
+body[data-role="admin"] #system-notice:not([hidden])::before{content:'ⓘ';font-size:23px;color:#79b6ff;vertical-align:middle;margin-right:14px}
+body[data-role="admin"] #admin-login-panel{width:min(100%,785px);max-width:785px;margin:25px auto 40px;padding:27px 40px 34px;border-radius:24px;border:1px solid #49679f;background:linear-gradient(135deg,rgba(54,81,135,.38),rgba(10,26,67,.72));box-shadow:0 16px 60px rgba(0,10,45,.28)}
+body[data-role="admin"] #admin-login-panel h2{text-align:center;font-weight:900;font-size:clamp(28px,3.4vw,38px);margin:0 0 7px}
+body[data-role="admin"] #admin-login-panel>.help{text-align:center;font-size:clamp(13px,1.5vw,18px);color:#c9d7f1;margin:8px 0 21px}
+body[data-role="admin"] #admin-login-panel .page-form{gap:14px}
+body[data-role="admin"] #admin-login-panel .form-field{margin:4px 0 9px;gap:11px}
+body[data-role="admin"] #admin-login-panel label{font-size:16px;font-weight:850;color:#f6f8ff}
+body[data-role="admin"] #admin-login-panel input{height:59px;border-radius:12px;border:2px solid rgba(178,203,248,.58);background:rgba(52,80,135,.24);color:#fff;font-size:18px;padding:14px 20px}
+body[data-role="admin"] #admin-login-panel input::placeholder{color:#9db1d5}
+body[data-role="admin"] #admin-login-panel .btn-primary{min-height:63px;margin-top:8px;font-size:20px;border:1px solid #65a9ff;color:#fff;border-radius:12px;background:linear-gradient(100deg,#246aff,#1663ee);box-shadow:0 8px 23px rgba(0,39,138,.23)}
+body[data-role="admin"] .footer{font-size:13px;color:#b2c1e1;padding:13px 10px 19px;border-top:1px solid #3d6098;margin-top:auto}
+@media(max-width:650px){
+ body[data-role="admin"] .page-shell{padding:0 14px}
+ body[data-role="admin"] .topbar{min-height:71px;padding:0}
+ body[data-role="admin"] .brand{font-size:16px;gap:9px}
+ body[data-role="admin"] .brand-symbol{width:38px;height:38px;font-size:21px}
+ body[data-role="admin"] .brand small{font-size:10px}
+ body[data-role="admin"] .mode-label{font-size:11px;padding:8px 9px;border-radius:13px}
+ body[data-role="admin"] .page-title{margin:31px 0 13px}
+ body[data-role="admin"] #system-notice{padding:14px 13px;font-size:13px}
+ body[data-role="admin"] #admin-login-panel{padding:24px 20px;margin:15px auto 30px}
+ body[data-role="admin"] #admin-login-panel input{font-size:16px;height:54px}
+ body[data-role="admin"] #admin-login-panel .btn-primary{font-size:18px;min-height:55px}
+}
+/* WONHO PLAY 14.3 — 행사장 대기화면: QR 입장 안내. QR은 회차가 아닌 행사 코드에 연결. */
+.screen-join-qr{display:flex;align-items:center;justify-content:center;gap:28px;width:min(690px,95%);margin:17px auto 15px;padding:17px 20px;border:1px solid #6a8fcc;border-radius:24px;background:linear-gradient(105deg,rgba(34,68,135,.84),rgba(20,40,84,.92));box-shadow:0 0 40px rgba(13,93,245,.17)}
+.screen-qr-image{background:#fff;padding:8px;border-radius:14px;width:clamp(175px,19vw,253px);min-width:175px;aspect-ratio:1;display:grid;place-items:center}
+.screen-qr-image svg{display:block;width:100%;height:100%;image-rendering:pixelated}
+.screen-qr-copy{text-align:left;flex:1;min-width:0}
+.screen-qr-eyebrow{color:#ffe3ad;font-size:clamp(12px,1.2vw,16px);font-weight:900;letter-spacing:1.8px}
+.screen-qr-copy h2{font-size:clamp(20px,2.05vw,32px);line-height:1.35;margin:11px 0;color:#fff;word-break:keep-all}
+.screen-qr-copy p{color:#bbd2f5;font-size:clamp(13px,1.22vw,18px);margin:8px 0 13px;line-height:1.5}
+.screen-qr-copy a{display:inline-block;font-size:clamp(11px,1vw,14px);border-bottom:1px solid #a3c2fa;color:#d8e9ff;word-break:break-all}
+.screen-qr-error{color:#ffb2b2!important}
+body[data-role="screen"] .screen-welcome{padding-top:0}
+body[data-role="screen"] .screen-welcome-emblem{margin:7px auto 8px}
+body[data-role="screen"] .screen-welcome h1{font-size:clamp(33px,5.2vw,75px);margin-bottom:7px}
+body[data-role="screen"] .screen-welcome .screen-subtitle{margin-bottom:9px}
+body[data-role="screen"] .screen-arrival-stats{margin:12px auto 12px}
+body[data-role="screen"] .screen-arrival-stats strong{font-size:clamp(40px,4.6vw,65px)}
+body[data-role="screen"] #screen-arrivals{max-height:17vh;min-height:45px;padding:11px 16px}
+@media(max-width:690px){
+ .screen-join-qr{flex-direction:column;width:min(93%,390px);gap:12px;padding:14px;margin:15px auto}
+ .screen-qr-image{width:205px;min-width:0}
+ .screen-qr-copy{text-align:center}
+ .screen-qr-copy h2{font-size:20px}
+}
+@media (max-height:790px) and (min-width:690px){
+ .screen-join-qr{margin:8px auto;padding:10px 18px}
+ .screen-qr-image{width:192px;min-width:192px}
+ body[data-role="screen"] .screen-welcome-emblem{font-size:42px;margin:4px auto}
+ body[data-role="screen"] .screen-welcome .screen-arrival-stats{margin:6px auto}
+ body[data-role="screen"] #screen-arrivals{max-height:12vh}
+}

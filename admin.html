@@ -1,12 +1,12 @@
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a35"><title>사회자 관리 | WONHO PLAY</title>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=14.3">
 <script src="config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 <script src="app.js?v=14" defer></script><script src="admin.js?v=14.2-school-quiz" defer></script></head>
 <body data-role="admin"><div class="page-shell">
-<header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">✦</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label">사회자 모바일</span></header>
+<header class="topbar"><a class="brand" href="admin.html"><span class="brand-symbol">★</span><span>WONHO <b>PLAY</b><small>행사 진행 관리</small></span></a><span class="mode-label"><span aria-hidden="true">▯</span> 사회자 모바일</span></header>
 <main class="content-wide">
 <h1 class="page-title">🎙️ 행사 진행 관리</h1>
 <p class="help">사회자만 여섯 가지 게임을 확인하고 선택할 수 있습니다. 선택한 게임은 시작 버튼을 누르기 전까지 참가자와 PC에 공개되지 않습니다.</p>
@@ -14,8 +14,8 @@
 <section id="admin-login-panel" class="panel login-card" hidden>
 <h2>관리자 로그인</h2><p class="help">5단계에서 만든 관리자 이메일과 비밀번호로 로그인하세요.</p>
 <form id="admin-login-form" class="page-form">
-<div class="form-field"><label for="admin-email">이메일</label><input id="admin-email" type="email" autocomplete="username" required></div>
-<div class="form-field"><label for="admin-password">비밀번호</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
+<div class="form-field"><label for="admin-email">이메일</label><input id="admin-email" type="email" autocomplete="username" placeholder="이메일을 입력하세요." required></div>
+<div class="form-field"><label for="admin-password">비밀번호</label><input id="admin-password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요." required></div>
 <button type="submit" class="btn btn-primary btn-full">관리자 로그인</button></form><p id="login-message" class="form-error" role="alert"></p>
 </section>
 <div id="admin-dashboard" hidden>

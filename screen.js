@@ -9,13 +9,14 @@ let activeTug=false,tug=null,tugFetchAt=0,loadingTug=false;
 let activeBingo=false,bingo=null,bingoLoading=false;
 let activeRaffle=false,raffle=null,raffleLoading=false,raffleFetchAt=0,raffleAnimation=null,raffleFrame=0,raffleRefreshPending=false;
 let prize=null,lastPrizeKey='';
+let renderedQrCode='';
 async function initialize(){
   client=W.createClient();if(!client)return;
   $('screen-code-form').addEventListener('submit',e=>{
     e.preventDefault();const v=$('screen-code').value.trim().toUpperCase();
     if(!validCode(v)){setText('screen-message','올바른 행사 코드를 입력하세요.');return;}
     code=v;const u=new URL(location.href);u.searchParams.set('code',code);history.replaceState(null,'',u);
-    previousNames=[];start();
+    previousNames=[];renderedQrCode='';start();
   });
   code=currentCode();if(!validCode(code)){
     show('screen-code-panel',true);setText('screen-message','사회자가 만든 행사 코드로 연결해 주세요.');return;
@@ -26,6 +27,27 @@ function start(){
   if(timer)clearInterval(timer);if(rpsTimer)clearInterval(rpsTimer);
   void refresh();timer=setInterval(refresh,2000);
   rpsTimer=setInterval(()=>{renderClock();if(activeRps)void refreshRps();if(activeSw)void refreshSw();if(activeQuiz)void refreshQuiz();if(activeTug)void refreshTug();if(activeBingo)void refreshBingo();renderQuizClock();renderTugClock();},1500);
+}
+function renderJoinQr(joinCode){
+  const panel=$('screen-join-qr'),container=$('screen-qr-image'),link=$('screen-qr-link');
+  if(!panel||!container||!link)return;
+  if(!validCode(joinCode)) {show('screen-join-qr',false);renderedQrCode='';return;}
+  // The QR link must be the same as the admin screen's participant URL.
+  const url=new URL('index.html',document.baseURI);
+  url.search='';url.hash='';url.searchParams.set('code',joinCode);
+  link.href=url.href;
+  link.textContent=url.hostname+' / 참가하기';
+  show('screen-join-qr',true);
+  if(renderedQrCode===joinCode)return;
+  renderedQrCode='';container.replaceChildren();show('screen-qr-error',false);
+  try{
+    if(!window.WONHO_QR?.svg)throw Error('QR코드 표시 모듈을 불러오지 못했습니다.');
+    container.appendChild(window.WONHO_QR.svg(url.href));
+    renderedQrCode=joinCode;
+  }catch(err){
+    show('screen-qr-error',true);
+    setText('screen-qr-error','QR 표시 오류: '+failText(err)+' · 참가 링크를 직접 이용해 주세요.');
+  }
 }
 function renderArrivals(names){
   const wrap=$('screen-arrivals');
@@ -44,7 +66,7 @@ async function refresh(){
   if(!code)return;
   try{
     const {data,error}=await client.rpc('party_public_snapshot',{p_join_code:code});if(error)throw error;
-    if(!data){show('screen-code-panel',true);show('screen-message',true);
+    if(!data){show('screen-join-qr',false);show('screen-code-panel',true);show('screen-message',true);
       setText('screen-message','행사를 찾을 수 없습니다.');show('screen-waiting',false);show('screen-game',false);return;}
     show('screen-code-panel',false);show('screen-message',false);
     const names=Array.isArray(data.nicknames)?data.nicknames:[];
@@ -58,8 +80,9 @@ async function refresh(){
     activeBingo=playing&&data.game_key==='bingo';
     activeRaffle=playing&&data.game_key==='raffle';
     show('screen-waiting',!ended&&!playing&&!prizeActive);show('screen-game',playing&&!prizeActive);show('screen-prize',prizeActive);show('screen-ended',ended);
-    setText('screen-phase',ended?'행사 종료':prizeActive?'상품 수여 중':playing?'진행 중':'입장 중');
+    setText('screen-phase',ended?'행사 종료':prizeActive?'상품 수여 중':playing?'진행 중':'행사 준비');
     setText('screen-event-title',data.title);setText('screen-participant-count',data.participant_count??names.length);
+    if(!ended&&!playing&&!prizeActive)renderJoinQr(code);
     renderArrivals(names);
     if(playing){
       setText('screen-game-title',data.game_title);
