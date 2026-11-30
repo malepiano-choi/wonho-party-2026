@@ -699,9 +699,23 @@ async function openPrize(slot){
 async function hidePrizeBoard(){
   if(!event||busy)return;
   busy=true;renderPrizeAdmin();
-  try{await rpc('party_prize_hide',{p_event_id:event.id});await refreshPrize();prizeMessage('상품판을 닫았습니다. 공개한 상품은 다음 게임에서 그대로 보입니다.');}
-  catch(e){prizeMessage('상품판 닫기 오류: '+failText(e));}
-  finally{busy=false;renderPrizeAdmin();}
+  try{
+    // v15.2: 상품 지급 완료 확인 + 상품판 닫기 + 다음 게임 대기 상태 변경을
+    // 서버가 하나의 트랜잭션으로 수행합니다. 기존 상품/수상자 데이터는 유지됩니다.
+    await rpc('party_prize_hide',{p_event_id:event.id});
+    await refreshEvent();
+    await refreshPrize();
+    if(event?.current_game!==null || event?.game_phase!=='waiting'){
+      throw new Error('상품판은 닫혔지만 게임 대기 상태로 전환되지 않았습니다. 15.2 SQL 업데이트를 실행한 뒤 [게임 초기화]를 눌러 주세요.');
+    }
+    chosen=null;announcedKey=null;
+    rps=null;sw=null;quiz=null;tug=null;bingo=null;raffle=null;
+    message('✅ 상품 지급 완료. 다음 게임을 선택하고 [게임 공개]를 누르세요.');
+    prizeMessage('상품판을 닫고 다음 게임 선택 상태로 전환했습니다. 공개된 상품과 기록은 유지됩니다.');
+  }catch(e){
+    prizeMessage('상품판 닫기/게임 전환 오류: '+failText(e));
+    message('게임 전환에 문제가 있습니다. 서버 상태를 확인해 주세요: '+failText(e));
+  }finally{busy=false;render();}
 }
 function render(){
   if(!event)return;
